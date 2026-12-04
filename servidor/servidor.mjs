@@ -28,8 +28,9 @@ import {
   probarConexionErp, vistaPreviaCartaErp, respaldarProductosPos, turnosCerrados, cajasSinTurno,
 } from './erp.mjs';
 import { Dispositivos } from './dispositivos.mjs';
+import { Historial, archivar } from './archivo.mjs';
 
-export const VERSION = '7.5.1';
+export const VERSION = '7.6.0';
 const APP = path.join(RAIZ, 'app');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
 const LIMITE_CUERPO = 256 * 1024;
@@ -112,6 +113,31 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
   // Datos compartidos del servicio y teléfonos vinculados.
   const servicio = new Servicio(path.join(baseDatos, 'servicio'), reloj ? { reloj } : {});
   const dispositivos = new Dispositivos(path.join(baseDatos, 'dispositivos'), reloj ? { reloj } : {});
+  // v7.6: mesas cerradas y comandas antiguas pasan al historial por día; el archivo vivo queda chico.
+  const historial = new Historial(path.join(baseDatos, 'historial'));
+  function correrArchivo() {
+    try { archivar({ servicio, claves: CLAVES, historial, ahora: reloj ? reloj() : new Date(), log }); }
+    catch (err) { log('Historial: no se pudo archivar: ' + err.message); }
+  }
+  let archivoPendiente = null;
+  servicio.escuchar(claves => {
+    if (!claves.includes(CLAVES.cash) || archivoPendiente) return;
+    archivoPendiente = setTimeout(() => { archivoPendiente = null; correrArchivo(); }, 2000);
+    archivoPendiente.unref?.();
+  });
+  correrArchivo();
+  const cadaHora = setInterval(correrArchivo, 3600e3); cadaHora.unref();
+  // Mesas de un turno ya archivadas (envío manual al ERP de turnos antiguos).
+  const diaSantiago = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' }).format(new Date(iso));
+  function posConHistorial(turnoId) {
+    const pos = JSON.parse(servicio.filas[CLAVES.pos]?.raw ?? 'null') || { tables: [] };
+    const caja = JSON.parse(servicio.filas[CLAVES.cash]?.raw ?? 'null');
+    const t = (caja?.turnos ?? []).find(x => x.id === turnoId);
+    if (!t?.openedAt) return pos;
+    const vivas = new Set((pos.tables ?? []).map(m => m.id));
+    const extra = historial.leer(diaSantiago(t.openedAt), diaSantiago(t.closedAt || t.openedAt)).tables.filter(m => !vivas.has(m.id));
+    return { ...pos, tables: [...(pos.tables ?? []), ...extra] };
+  }
   // Envío de turnos al ERP. El libro de boletas sólo se lee, para informar el documento de cada cobro.
   // Se prepara al iniciar y otra vez cuando «Conexión ERP» cambia la configuración, sin reiniciar el servidor.
   // La llave puede vivir junto a la configuración en uso (carpeta persistente del usuario).
@@ -138,7 +164,7 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
         const dirLibro = config.emisor.rut && config.emisor.local ? path.join(baseDatos, config.ambiente, config.emisor.rut, config.emisor.local) : null;
         const libro = emisor ? emisor.registro : dirLibro && fs.existsSync(dirLibro) ? new Registro(dirLibro) : null;
         bandejaErp = new BandejaErp({ directorio: path.join(dirErp(), 'salida'), url: config.erp.url, llave: leerLlaveErp(config, opcionesLlave), ...extrasErp });
-        erp = conectarErp({ config, servicio, claves: CLAVES, bandeja: bandejaErp, version: VERSION, leerDocumento: libro ? clave => libro.leer(clave) : null, log });
+        erp = conectarErp({ config, servicio, claves: CLAVES, bandeja: bandejaErp, version: VERSION, leerDocumento: libro ? clave => libro.leer(clave) : null, leerPos: posConHistorial, log });
       } catch (err) { motivoErp = 'No se pudo preparar el envío al ERP: ' + err.message; erp = null; bandejaErp = null; }
     }
     iniciarCarta();
@@ -214,7 +240,7 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
     }
     if (ruta === '/documentos' && metodo === 'GET') {
       const fecha = url.searchParams.get('fecha') || hoy();
-      const lista = emisor.registro.todos().filter(r => r.intencion.fecha === fecha || emisor.esperaConciliacion(r) || r.impresion.estado !== 'confirmada' && r.folio && r.intencion.fecha >= fecha)
+      const lista = emisor.registro.filtrar(x => x.fecha === fecha || emisor.esperaConciliacionResumen(x) || x.impresion !== 'confirmada' && x.folio && x.fecha >= fecha)
         .sort((a, b) => String(a.creadoEn).localeCompare(String(b.creadoEn)));
       return responder(res, 200, { fecha, documentos: lista.map(vistaPublica) });
     }
@@ -279,6 +305,13 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
       return responder(res, 200, { modo: 'servidor', rol: quien.rol, dispositivo: quien.dispositivo?.nombre ?? null, vacio: servicio.vacio(), red: config.red.habilitada });
     }
     if (quien.rol === 'anonimo') return responder(res, 401, { vincular: true });
+    if (ruta === '/historial' && req.method === 'GET') {
+      // Reportes y turnos antiguos: sólo la caja. ?desde=AAAA-MM-DD&hasta=AAAA-MM-DD (días comerciales).
+      if (quien.rol !== 'caja') return responder(res, 403, { error: 'Los reportes se ven en el computador de la caja.' });
+      const dia = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null;
+      const desde = dia(url.searchParams.get('desde')) || '0000-00-00', hasta = dia(url.searchParams.get('hasta')) || '9999-99-99';
+      return responder(res, 200, { desde, hasta, dias: historial.dias(), ...historial.leer(desde, hasta, { comandas: url.searchParams.get('comandas') === '1' }) });
+    }
     if (ruta === '/' && req.method === 'GET') return responder(res, 200, { rows: servicio.lista(), seq: servicio.secuencia });
     if (ruta === '/escribir' && req.method === 'POST') {
       const b = await leerCuerpo(req, 48 * 1024 * 1024);
@@ -574,7 +607,7 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
     }
   });
   server.on('close', () => { for (const r of suscriptores) r.end(); suscriptores.clear(); erp?.cerrar(); conexionCarta?.cerrar(); });
-  return { server, config, rutaConfig, emisor: () => emisor, motivoInactiva: () => motivoInactiva, soltarBloqueo, log, servicio, dispositivos, ipsLocales, bandejaErp: () => bandejaErp, motivoErp: () => motivoErp, cartaErp: () => cartaErp, conexionCarta: () => conexionCarta };
+  return { server, config, rutaConfig, historial, correrArchivo, emisor: () => emisor, motivoInactiva: () => motivoInactiva, soltarBloqueo, log, servicio, dispositivos, ipsLocales, bandejaErp: () => bandejaErp, motivoErp: () => motivoErp, cartaErp: () => cartaErp, conexionCarta: () => conexionCarta };
 }
 
 async function principal() {

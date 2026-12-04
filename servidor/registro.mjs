@@ -33,6 +33,33 @@ export class Registro {
     fs.mkdirSync(this.docs, { recursive: true, mode: 0o700 });
     this.auditoriaRuta = path.join(directorio, 'auditoria.jsonl');
     this.bloqueos = new Map();
+    this.indice = null; // v7.6: clave → resumen; se arma una vez y se mantiene en cada guardado.
+  }
+  static resumen(r) {
+    return { clave: r.clave, externoId: r.externoId == null ? null : String(r.externoId), fecha: r.intencion?.fecha ?? null, estado: r.estado,
+      reversa: !!r.reversa, folio: r.folio ?? null, impresion: r.impresion?.estado ?? null, creadoEn: r.creadoEn ?? null };
+  }
+  #indice() {
+    if (!this.indice) {
+      this.indice = new Map();
+      this.porExterno = new Map();
+      for (const f of fs.readdirSync(this.docs)) {
+        if (!f.endsWith('.json')) continue;
+        try { this.#indexar(JSON.parse(fs.readFileSync(path.join(this.docs, f), 'utf8'))); } catch { /* un archivo dañado no detiene el índice */ }
+      }
+    }
+    return this.indice;
+  }
+  #indexar(r) {
+    const previo = this.indice.get(r.clave);
+    if (previo?.externoId && this.porExterno.get(previo.externoId) === r.clave) this.porExterno.delete(previo.externoId);
+    const x = Registro.resumen(r);
+    this.indice.set(r.clave, x);
+    if (x.externoId) this.porExterno.set(x.externoId, r.clave);
+  }
+  // Registros cuyo resumen cumple la condición; sólo esos se leen del disco.
+  filtrar(cond) {
+    return [...this.#indice().values()].filter(cond).map(x => this.leer(x.clave)).filter(Boolean);
   }
   archivo(clave) { return path.join(this.docs, sha(clave).slice(0, 32) + '.json'); }
   archivoPdf(clave) { return path.join(this.docs, sha(clave).slice(0, 32) + '.pdf'); }
@@ -47,6 +74,7 @@ export class Registro {
   guardar(r) {
     r.actualizadoEn = new Date().toISOString();
     escribirAtomico(this.archivo(r.clave), JSON.stringify(r, null, 1));
+    if (this.indice) this.#indexar(r);
     return r;
   }
   guardarPdf(clave, bytes) {
@@ -62,7 +90,9 @@ export class Registro {
     return fs.readdirSync(this.docs).filter(f => f.endsWith('.json')).map(f => JSON.parse(fs.readFileSync(path.join(this.docs, f), 'utf8')));
   }
   buscarExterno(externoId) {
-    return this.todos().find(r => String(r.externoId) === String(externoId)) || null;
+    this.#indice();
+    const clave = this.porExterno.get(String(externoId));
+    return clave ? this.leer(clave) : null;
   }
   auditar(evento) {
     // Sin credenciales ni token: sólo identificadores, estados y mensajes del proveedor ya saneados.

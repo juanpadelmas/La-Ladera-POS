@@ -72,11 +72,86 @@ const Ladera = (() => {
   function backgroundRefresh() {
     refresh().catch(err => { if (modo === 'servidor') avisoConexion(err.message); else warning('No se pudo leer la base local. Revisa el almacenamiento y vuelve a abrir la aplicación.'); });
   }
+  // v7.6 · Fusión a tres vías: si otra pantalla guardó entremedio (KDS, teléfono), se combinan
+  // los cambios por mesa y por comanda. Sólo hay conflicto real si ambas tocaron la MISMA mesa
+  // o comanda (o la misma carta/configuración); entonces se avisa como antes.
+  const CONFLICTO = 'Otra pantalla cambió los datos. Revisa la cuenta y vuelve a confirmar.';
+  const conflicto = () => { throw Object.assign(new Error(CONFLICTO), { conflicto: true }); };
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function fusionarValor(base, local, ultimo) {
+    if (igual(local, base)) return ultimo;
+    if (igual(ultimo, base) || igual(ultimo, local)) return local;
+    conflicto();
+  }
+  function fusionarLista(base, local, ultimo) {
+    base = Array.isArray(base) ? base : []; local = Array.isArray(local) ? local : []; ultimo = Array.isArray(ultimo) ? ultimo : [];
+    const B = new Map(base.map(x => [x?.id, JSON.stringify(x)]));
+    const L = new Map(local.map(x => [x?.id, x]));
+    const U = new Set(ultimo.map(x => x?.id));
+    const out = [], nuevos = [];
+    for (const u of ultimo) {
+      const id = u?.id, enBase = B.has(id), cambioU = !enBase || B.get(id) !== JSON.stringify(u);
+      if (L.has(id)) {
+        const l = L.get(id), cambioL = !enBase || B.get(id) !== JSON.stringify(l);
+        if (!cambioL) out.push(u);
+        else if (!cambioU || igual(u, l)) out.push(l);
+        else conflicto();
+      } else if (enBase) {
+        // Esta pantalla lo quitó: sólo si nadie más lo cambió entremedio.
+        if (cambioU) conflicto();
+      } else out.push(u); // nuevo de otra pantalla
+    }
+    for (const l of local) {
+      const id = l?.id;
+      if (U.has(id)) continue;
+      if (B.has(id)) { if (B.get(id) !== JSON.stringify(l)) conflicto(); continue; } // otra pantalla lo quitó (archivo)
+      out.push(l); nuevos.push(l);
+    }
+    return { lista: out, nuevos };
+  }
+  const abierta = t => t && !t.paidAt && !t.saleVoid;
+  function fusionar(key, base, local, ultimo) {
+    if (key === keys.orders) {
+      const { lista, nuevos } = fusionarLista(base, local, ultimo);
+      // Una comanda nueva de esta pantalla entra al final de la fila, después de las de las demás.
+      let seq = Math.max(0, ...(Array.isArray(ultimo) ? ultimo : []).map(o => Number(o?.queueSeq) || 0));
+      for (const o of nuevos.slice().sort((a, b) => (a.queueSeq || 0) - (b.queueSeq || 0))) if (o.queueSeq <= seq) o.queueSeq = ++seq;
+      return lista;
+    }
+    if (key === keys.pos && local && ultimo && base) {
+      const out = { ...ultimo };
+      for (const k of new Set([...Object.keys(local), ...Object.keys(ultimo), ...Object.keys(base)])) {
+        if (k === 'tables') continue;
+        const v = fusionarValor(base[k], local[k], ultimo[k]);
+        if (v === undefined) delete out[k]; else out[k] = v;
+      }
+      const { lista, nuevos } = fusionarLista(base.tables, local.tables, ultimo.tables);
+      // Dos pantallas abriendo la misma mesa a la vez: conflicto, no dos cuentas.
+      for (const t of nuevos.filter(abierta)) if (lista.some(x => x !== t && abierta(x) && (x.number === t.number || (t.presetId && x.presetId === t.presetId)))) conflicto();
+      out.tables = lista;
+      return out;
+    }
+    return fusionarValor(base, local, ultimo);
+  }
+
   // Servidor: misma verificación de revisiones esperadas. Una transformación se calcula sobre
-  // los datos más recientes y se reintenta si otra pantalla escribió entremedio.
+  // los datos más recientes y se reintenta si otra pantalla escribió entremedio. Sin
+  // transformación (POS, teléfonos) se fusiona a tres vías y se reintenta.
   async function escribirServidor(changes, expected, transform) {
+    let fusionado = false;
     for (let intento = 0; intento < 4; intento++) {
       let entries = changes, esperado = Object.fromEntries(expected);
+      if (!transform && intento > 0) {
+        const latest = new Map((await leerServidor()).map(row => [row.key, row]));
+        // Las claves de resguardo (caja, sectores) no se fusionan: si cambiaron, se revisa a mano.
+        for (const [key, rev] of expected) if (!(key in changes) && (latest.get(key)?.rev ?? 0) !== rev) throw new Error(CONFLICTO);
+        entries = {};
+        for (const key of Object.keys(changes)) {
+          entries[key] = fusionar(key, JSON.parse(raw(key)), structuredClone(changes[key]), JSON.parse(latest.get(key)?.raw ?? 'null'));
+          esperado[key] = latest.get(key)?.rev ?? 0;
+        }
+        fusionado = true;
+      }
       if (transform) {
         const latest = new Map((await leerServidor()).map(row => [row.key, row]));
         for (const [key, rev] of expected) if ((latest.get(key)?.rev ?? 0) !== rev) throw new Error('Otra pantalla cambió los datos. Revisa la cuenta y vuelve a confirmar.');
@@ -86,9 +161,9 @@ const Ladera = (() => {
       }
       const cambios = Object.fromEntries(Object.entries(entries).map(([key, value]) => [key, JSON.stringify(value)]));
       if (!Object.keys(cambios).length) return [];
-      try { return (await api('/escribir', { cambios, esperado })).rows; }
+      try { const rows = (await api('/escribir', { cambios, esperado })).rows; rows.fusionado = fusionado; return rows; }
       catch (err) {
-        if (err.status === 409 && transform && intento < 3) continue;
+        if (err.status === 409 && intento < 3) continue;
         throw err;
       }
     }
@@ -121,7 +196,8 @@ const Ladera = (() => {
         tx.oncomplete = () => resolve(result);
         tx.onabort = () => reject(failure || tx.error || new Error('Guardado interrumpido.'));
       });
-      consume(saved,false);
+      // Tras una fusión, cada pantalla relee lo guardado (incluye lo que hicieron las demás).
+      consume(saved,!!saved.fusionado);
       if (modo === 'indexeddb' && saved.length && channel) { try { channel.postMessage('actualizar'); } catch { /* La transacción ya está confirmada. */ } }
       warning('');
     } catch (err) {
@@ -283,6 +359,32 @@ const Ladera = (() => {
       warning('No se pudo iniciar la operación local. '+err.message);
     }
   }
-  return {keys,raw,read,write,refresh,start,backup,validate,warning,WriteError,
+  // v7.6 · Historial: mesas cerradas que el servidor ya archivó por día comercial. Sólo lo usan
+  // las pantallas de la caja que muestran el pasado (Cajas y turnos, Reportes). Se pide por rango
+  // y se guarda en memoria; mesas() lo combina sin repetir lo que sigue en el archivo vivo.
+  const historial = (() => {
+    const cargados = []; const mesas = new Map();
+    const cubierto = (d, h) => cargados.some(r => r[0] <= d && r[1] >= h);
+    const enCurso = new Map();
+    async function cargar(desde = '0000-00-00', hasta = '9999-99-99') {
+      if (modo !== 'servidor' || sesion?.rol !== 'caja' || cubierto(desde, hasta)) return false;
+      const k = desde + '|' + hasta;
+      if (enCurso.has(k)) { await enCurso.get(k); return false; }
+      const p = api(`/historial?desde=${encodeURIComponent(desde)}&hasta=${encodeURIComponent(hasta)}`).then(datos => {
+        for (const t of datos.tables || []) mesas.set(t.id, t);
+        cargados.push([desde, hasta]);
+      });
+      enCurso.set(k, p);
+      try { await p; } finally { enCurso.delete(k); }
+      return true;
+    }
+    function combinar(vivas) {
+      if (!mesas.size) return vivas;
+      const ids = new Set(vivas.map(t => t.id));
+      return [...vivas, ...[...mesas.values()].filter(t => !ids.has(t.id))];
+    }
+    return { cargar, combinar, get cantidad() { return mesas.size; } };
+  })();
+  return {keys,raw,read,write,refresh,start,backup,validate,warning,WriteError,historial,
     get modo() { return modo; }, get sesion() { return sesion; }};
 })();

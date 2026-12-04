@@ -405,10 +405,10 @@ export class BandejaErp {
  * Integra la bandeja con los datos del servicio: al ver un turno cerrado después de activar la conexión,
  * arma y encola su envío. Los turnos anteriores a la activación se envían a mano desde la caja.
  */
-export function conectarErp({ config, servicio, claves, bandeja, version, leerDocumento, log = () => {} }) {
+export function conectarErp({ config, servicio, claves, bandeja, version, leerDocumento, leerPos = null, log = () => {} }) {
   const activadoDesde = config.erp.activadoDesde;
   const leer = clave => { const f = servicio.filas[clave]; try { return f ? JSON.parse(f.raw) : null; } catch { return null; } };
-  const armar = turnoId => armarEnvioTurno({ caja: leer(claves.cash), pos: leer(claves.pos), turnoId, version, equipo: config.puesto, leerDocumento });
+  const armar = turnoId => armarEnvioTurno({ caja: leer(claves.cash), pos: leerPos ? leerPos(turnoId) : leer(claves.pos), turnoId, version, equipo: config.puesto, leerDocumento });
   const revisar = () => {
     const caja = leer(claves.cash);
     for (const t of caja?.turnos ?? []) {

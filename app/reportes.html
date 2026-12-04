@@ -105,7 +105,7 @@ const CATS=[{id:'comida',nombre:'Comida',color:'var(--cat-comida)'},{id:'bebida'
 const catDe=c=>c==='bebida'?'bebida':'comida';
 const sum=(rows,fn)=>rows.reduce((s,x)=>s+fn(x),0);
 const leerTurnos=()=>{const b=Ladera.read(CASH_KEY,{});return (Array.isArray(b?.turnos)?b.turnos:[]).slice().sort((a,b)=>String(b.openedAt).localeCompare(String(a.openedAt)));};
-const leerMesas=()=>{const p=Ladera.read(POS_KEY,{tables:[]});return Array.isArray(p?.tables)?p.tables:[];};
+const leerMesas=()=>{const p=Ladera.read(POS_KEY,{tables:[]});return Ladera.historial.combinar(Array.isArray(p?.tables)?p.tables:[]);};
 
 // Fecha comercial de un instante: la del turno que lo contiene; si no hay turno, el día calendario.
 function fechaComercial(iso,turnos){const t=turnos.find(x=>iso>=x.openedAt&&iso<=(x.closedAt||'9999'));return t?t.date:dia(iso);}
@@ -223,9 +223,23 @@ function tabla(d){
 }
 
 let ultimo=null,verTodos=false;
+// v7.6: las mesas de días anteriores las guarda el servidor en su historial; se piden por rango.
+// El historial se ordena por el día del cierre de la mesa (puede ser el día siguiente a la fecha comercial).
+const diaMas=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+function rangoHistorial(turnos){
+ const v=periodo,hoy=dia();
+ if(v?.startsWith('turno:')){const t=turnos.find(x=>x.id===v.slice(6));return t?[dia(t.openedAt),diaMas(dia(t.closedAt||new Date().toISOString()),1)]:null;}
+ if(v==='hoy')return [diaMas(hoy,-1),diaMas(hoy,1)];
+ if(v==='7'||v==='30')return [diaMas(hoy,-Number(v)),diaMas(hoy,1)];
+ if(v==='mes')return [diaMas(hoy.slice(0,8)+'01',-1),diaMas(hoy,1)];
+ if(v==='rango')return [$('f-desde').value?diaMas($('f-desde').value,-1):'0000-00-00',$('f-hasta').value?diaMas($('f-hasta').value,1):'9999-99-99'];
+ return ['0000-00-00','9999-99-99'];
+}
+function asegurarHistorial(turnos){const r=rangoHistorial(turnos);if(!r)return;Ladera.historial.cargar(...r).then(n=>{if(n)render();}).catch(err=>Ladera.warning('No se pudo leer el historial: '+err.message));}
 function render(){
  const turnos=leerTurnos(),sel=$('f-periodo'),ops=opcionesPeriodo(turnos);
  if(!periodo||!ops.some(o=>o[0]===periodo))periodo=ops[0]?.[0]||'7';
+ asegurarHistorial(turnos);
  sel.innerHTML=ops.map(([v,t],i)=>`<option value="${esc(v)}" ${v===periodo&&ops.findIndex(o=>o[0]===periodo)===i?'selected':''}>${esc(t)}</option>`).join('');
  $('l-desde').hidden=$('l-hasta').hidden=periodo!=='rango';
  const d=ultimo=datos();

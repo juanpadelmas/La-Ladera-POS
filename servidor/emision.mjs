@@ -29,8 +29,8 @@ export class Emisor {
 
   // Al iniciar: un paso que quedó "en curso" pudo haberse aplicado en el proveedor.
   recuperarTrasReinicio() {
-    for (const r of this.registro.todos()) {
-      if (r.estado === 'creando' || r.estado === 'firmando') {
+    for (const r of this.registro.filtrar(x => x.estado === 'creando' || x.estado === 'firmando')) {
+      {
         const fase = r.estado === 'creando' ? 'crear' : 'firmar';
         Object.assign(r, { estado: 'incierta', fase, error: `El servidor se detuvo durante ${fase === 'crear' ? 'la creación' : 'la firma'}. Concilia antes de repetir.` });
         this.registro.guardar(r);
@@ -111,7 +111,8 @@ export class Emisor {
         else { Object.assign(r, { estado: 'incierta', fase: 'crear', error: err instanceof RespuestaIncierta ? err.message : 'Error inesperado al crear.' }); this.#cerrar(r, i, 'incierto', r.error); }
         this.registro.guardar(r); return;
       }
-      if (this.registro.buscarExterno(r.externoId)?.clave && this.registro.buscarExterno(r.externoId).clave !== r.clave) {
+      const duenoId = this.registro.buscarExterno(r.externoId)?.clave;
+      if (duenoId && duenoId !== r.clave) {
         Object.assign(r, { estado: 'incierta', fase: 'crear', error: 'El ID entregado ya pertenece a otro cobro.' });
       } else Object.assign(r, { estado: 'creada', fase: null });
       this.#cerrar(r, i, r.estado === 'creada' ? 'ok' : 'incierto', r.error); this.registro.guardar(r);
@@ -283,4 +284,5 @@ export class Emisor {
   }
 
   esperaConciliacion(r) { return ESPERA_CONCILIACION.includes(r.estado) || !!r.reversa; }
+  esperaConciliacionResumen(x) { return ESPERA_CONCILIACION.includes(x.estado) || x.reversa; }
 }

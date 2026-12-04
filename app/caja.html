@@ -85,7 +85,10 @@ const day=iso=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year
 const dt=iso=>iso?new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)):'—';
 const read=Ladera.read;
 const getBook=()=>{const o=read(CASH_KEY,{});return {version:2,turnos:Array.isArray(o?.turnos)?o.turnos:[],sessions:Array.isArray(o?.sessions)?o.sessions:[]}};
-const getPos=()=>{const o=read(POS_KEY,{tables:[],products:[]});return {tables:Array.isArray(o?.tables)?o.tables:[],products:Array.isArray(o?.products)?o.products:[]}};
+const getPos=()=>{const o=read(POS_KEY,{tables:[],products:[]});return {tables:Ladera.historial.combinar(Array.isArray(o?.tables)?o.tables:[]),products:Array.isArray(o?.products)?o.products:[]}};
+// v7.6: un turno antiguo o el resumen leen las mesas ya archivadas por el servidor.
+const diaDe=iso=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).format(new Date(iso));
+function asegurarHistorial(){const b=getBook();let rango=null;if(vista==='resumen'||vista==='antiguas')rango=['0000-00-00','9999-99-99'];else{const t=b.turnos.find(x=>x.id===selectedId);if(t?.openedAt)rango=[diaDe(t.openedAt),diaDe(t.closedAt||new Date().toISOString())];}if(!rango)return;Ladera.historial.cargar(...rango).then(n=>{if(n)render();}).catch(err=>Ladera.warning('No se pudo leer el historial: '+err.message));}
 const write=b=>Ladera.write({[CASH_KEY]:b},[POS_KEY]);
 const integer=v=>/^\d+$/.test(String(v).trim())&&Number.isSafeInteger(Number(v))?Number(v):NaN;
 const payMethods={efectivo:'Efectivo',debito:'Débito',credito:'Crédito',transferencia:'Transferencia'};
@@ -208,8 +211,9 @@ function vistaAntiguas(b,pos){
  return `<div class="dash-top"><div><h2>Cajas de versiones anteriores</h2><p class="lead muted">Cajas abiertas antes de existir los turnos. Sólo consulta.</p></div></div>${cajas.map(c=>cajaCard(c,false)).join('')}`;
 }
 function render(){
- const b=getBook(),pos=getPos(),abierto=turnoAbierto(b);
+ const b=getBook(),abierto=turnoAbierto(b);
  if(vista==='turno'&&(!selectedId||!b.turnos.some(t=>t.id===selectedId)))selectedId=abierto?.id||b.turnos.slice().sort(byDate).at(-1)?.id||null;
+ asegurarHistorial();const pos=getPos();
  showSidebar(b);
  const arriba=abierto?'':formAbrirTurno();
  if(vista==='resumen'){const r=vistaResumen(b,pos);$('content').innerHTML=arriba+r.html;$('export-resumen').onclick=()=>download(r.csv,'La_Ladera_Resumen_turnos.csv');}
