@@ -8,7 +8,7 @@
   },
   "scripts": {
     "servidor": "node servidor/servidor.mjs",
-    "test": "node --test --test-concurrency=1 pruebas/",
+    "test": "node --test --test-concurrency=1 pruebas/produccion.test.mjs pruebas/historial.test.mjs pruebas/registro.test.mjs pruebas/fusion.test.mjs",
     "test:e2e": "node pruebas/e2e/flujo.mjs"
   },
   "devDependencies": {

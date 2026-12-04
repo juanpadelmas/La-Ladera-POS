@@ -1,0 +1,74 @@
+LA LADERA CONCON - POS v7.6.0 - ESCALABILIDAD Y AHORRO DE TIEMPO
+=================================================================
+Actualizacion sobre v7.5.1 (boletas reales I2D). No cambia el calculo de IVA,
+la emision de boletas, la configuracion de produccion ni la conexion ERP.
+
+QUE TRAE
+  1. Historial por dia. Al cerrar el turno, las mesas cerradas hace mas de
+     3 dias y sus comandas pasan a %LOCALAPPDATA%\LaLaderaPOS\datos\historial
+     (un archivo por dia). El archivo vivo queda chico: con 2 meses de datos
+     paso de 16,6 MB a 0,9 MB en la prueba, y un toque en el KDS de una
+     tablet bajo de 3,9 s a 0,2 s. Antes, cerca de los 40 MB, el POS dejaba
+     de guardar. Cajas y turnos, Reportes de venta y el envio al ERP leen
+     el historial solos. En el POS, «Cerradas» y «Corregir venta» muestran
+     los ultimos 3 dias.
+  2. Comandas sin perderse en hora punta. Si el KDS u otro telefono guardo
+     algo en el mismo instante, el POS combina los cambios por mesa y por
+     comanda y reintenta. Solo avisa si ambos tocaron la misma mesa o la
+     misma comanda, o si dos pantallas abren la misma mesa a la vez.
+  3. Libro de boletas con indice: emitir y abrir «Boletas» no relee todos
+     los archivos del libro.
+  4. Cobro en un paso: «Cobrar y emitir boleta» registra el pago, emite e
+     imprime. «Solo cobrar» sigue disponible (abonos, factura, otro canal).
+     En la ventana de la caja con impresion directa, la boleta se marca
+     impresa sola a los 6 s; si no salio, pulsa «Reimprimir» antes.
+  5. Tocar dos veces el mismo producto suma «2x» en una linea (sin nota).
+  6. KDS: «Todo listo» marca el pedido entero de un toque.
+  7. El cobro parte con el ultimo medio de pago usado en esa caja.
+
+1. ANTES DE ACTUALIZAR
+   - Termina las cuentas, revisa «Boletas» y CIERRA EL TURNO.
+   - Menu > Guardar respaldo completo.
+   - Cierra el POS, Cocina, Bar, Caja y la ventana negra del servidor.
+   - Copia %LOCALAPPDATA%\LaLaderaPOS completo a un lugar seguro
+     (contiene datos, credenciales y llaves: no compartir).
+
+2. INSTALAR EL PARCHE (RECOMENDADO)
+   - Clic derecho al ZIP del parche > Propiedades > Desbloquear.
+   - Extrae y copia TODO su contenido sobre la carpeta actual del POS
+     (donde esta iniciar-caja-windows.cmd). Acepta reemplazar archivos.
+   - No borres runtime, datos, privado ni el perfil del navegador.
+   - El ZIP completo trae ademas runtime\node.exe; usalo solo en un equipo
+     nuevo o si el parche no se puede aplicar.
+
+3. PRIMER INICIO
+   - Abre iniciar-caja-windows.cmd como siempre. La ventana negra debe decir
+     «La Ladera POS 7.6.0» y, si habia mesas antiguas, una linea
+     «Historial: N mesa(s) y N comanda(s) archivadas en N dia(s)».
+     Con muchos datos esta primera vez puede tardar unos segundos.
+   - Recarga TODAS las pantallas: KDS de cocina y bar (F5) y los telefonos
+     de garzones (cerrar y volver a abrir la pagina).
+   - Revisa en «Reportes de venta» > «Ultimos 30 dias» que los totales sean
+     los de siempre, y abre un turno antiguo en «Cajas y turnos».
+   - Abre turno y vende normalmente. La primera boleta: revisa folio,
+     detalle y total como siempre.
+
+4. SI HAY UN PROBLEMA
+   - Las mesas archivadas NO se borran: estan en datos\historial.
+   - Volver a v7.5.1 es posible (no hay cambios en boletas ni configuracion),
+     pero esa version no lee el historial: sus reportes mostraran solo los
+     ultimos dias. Avisa antes de volver atras.
+   - Ante una duda, envia la hora, la pantalla y el mensaje exacto.
+
+VALIDACION DE ESTA ENTREGA (Linux, Node 22, simulador de eFactura)
+   - 24 pruebas automaticas (npm test): produccion v7.5.1 (10), historial,
+     fusion de cambios e indice del libro.
+   - Flujo completo con navegador (node pruebas/e2e/flujo.mjs): turno, caja,
+     comanda 2x, Todo listo, cobro y boleta en un paso, impresion confirmada,
+     ultimo medio, cuadratura y cierre.
+   - Reportes y turnos antiguos identicos entre v7.5.1 y v7.6.0 con 20 dias
+     de datos (800 mesas) despues de archivar.
+   - Carga: 8 de 8 comandas guardadas con 30 dias de datos y un KDS marcando
+     cada segundo (en v7.5.1 fallaba la segunda).
+   - No se ha probado en Windows ni con eFactura real desde aqui: la
+     impresion directa y la primera boleta se verifican en la caja.

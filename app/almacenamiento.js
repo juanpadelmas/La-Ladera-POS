@@ -54,7 +54,7 @@ const Ladera = (() => {
     } catch { throw Object.assign(new Error('Sin conexión con el servidor de la caja.'), { red: true }); }
     const datos = await r.json().catch(() => ({}));
     if (r.status === 401 && datos.vincular) { location.replace('/vincular.html'); }
-    if (!r.ok) throw Object.assign(new Error(datos.error || `El servidor de la caja respondió ${r.status}.`), { status: r.status });
+    if (!r.ok) throw Object.assign(new Error(datos.error || `El servidor de la caja respondió ${r.status}.`), { status: r.status, datos });
     return datos;
   }
   const leerServidor = async () => (await api('')).rows;
@@ -138,11 +138,12 @@ const Ladera = (() => {
   // los datos más recientes y se reintenta si otra pantalla escribió entremedio. Sin
   // transformación (POS, teléfonos) se fusiona a tres vías y se reintenta.
   async function escribirServidor(changes, expected, transform) {
-    let fusionado = false;
-    for (let intento = 0; intento < 4; intento++) {
+    let fusionado = false, filasConflicto = null;
+    for (let intento = 0; intento < 6; intento++) {
       let entries = changes, esperado = Object.fromEntries(expected);
       if (!transform && intento > 0) {
-        const latest = new Map((await leerServidor()).map(row => [row.key, row]));
+        // El 409 trae las filas vigentes de las claves en juego (una clave ausente no existe aún).
+        const latest = new Map((filasConflicto || await leerServidor()).map(row => [row.key, row]));
         // Las claves de resguardo (caja, sectores) no se fusionan: si cambiaron, se revisa a mano.
         for (const [key, rev] of expected) if (!(key in changes) && (latest.get(key)?.rev ?? 0) !== rev) throw new Error(CONFLICTO);
         entries = {};
@@ -163,7 +164,7 @@ const Ladera = (() => {
       if (!Object.keys(cambios).length) return [];
       try { const rows = (await api('/escribir', { cambios, esperado })).rows; rows.fusionado = fusionado; return rows; }
       catch (err) {
-        if (err.status === 409 && intento < 3) continue;
+        if (err.status === 409 && intento < 5) { filasConflicto = Array.isArray(err.datos?.rows) ? err.datos.rows : null; continue; }
         throw err;
       }
     }
@@ -385,6 +386,6 @@ const Ladera = (() => {
     }
     return { cargar, combinar, get cantidad() { return mesas.size; } };
   })();
-  return {keys,raw,read,write,refresh,start,backup,validate,warning,WriteError,historial,
+  return {keys,raw,read,write,refresh,start,backup,validate,warning,WriteError,historial,fusionar,
     get modo() { return modo; }, get sesion() { return sesion; }};
 })();

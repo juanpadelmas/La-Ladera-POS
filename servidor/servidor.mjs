@@ -315,7 +315,13 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
     if (ruta === '/' && req.method === 'GET') return responder(res, 200, { rows: servicio.lista(), seq: servicio.secuencia });
     if (ruta === '/escribir' && req.method === 'POST') {
       const b = await leerCuerpo(req, 48 * 1024 * 1024);
-      return responder(res, 200, { rows: servicio.escribir(b, { rol: quien.rol, dispositivo: quien.dispositivo?.nombre ?? null }) });
+      try { return responder(res, 200, { rows: servicio.escribir(b, { rol: quien.rol, dispositivo: quien.dispositivo?.nombre ?? null }) }); }
+      catch (err) {
+        // v7.6: en un conflicto se devuelven al tiro las filas en juego: la pantalla fusiona y reintenta sin otra lectura.
+        if (err.status !== 409 || !err.filas) throw err;
+        const claves = new Set(Object.keys(b?.esperado || {}));
+        return responder(res, 409, { error: err.message, rows: err.filas.filter(f => claves.has(f.key)) });
+      }
     }
     if (ruta === '/importar' && req.method === 'POST') {
       if (quien.rol !== 'caja') return responder(res, 403, { error: 'Sólo desde la caja.' });
