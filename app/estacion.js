@@ -58,7 +58,7 @@ Ladera.start(()=>{
   }
   function ticket(o,isReady=false){
     const {total,completed}=totals(o),allDone=completed===total;
-    return `<article class="ticket" data-sent="${esc(o.createdAt)}" data-ticket="${esc(o.id)}"><div class="ticket-head"><div><div class="table">${o.kind==='quick'?'Venta ':''}${esc(o.tableNumber)}</div><div class="client">${esc(o.customer||'Sin nombre')}${o.waiter&&o.waiter!=='Caja'?` · <span class="waiter">${esc(o.waiter)}</span>`:''}</div></div><span class="age" title="Tiempo desde el envío del pedido"></span></div><div class="ticket-body"><small class="ticket-ref">Pedido ${esc(o.queueSeq)} · ${esc(when(o.createdAt))}${isReady&&o.stationReady?.[STATION]?' · Preparación '+duration(Math.max(0,Date.parse(o.stationReady[STATION])-Date.parse(o.createdAt))):''}</small>${stationItems(o).map(x=>itemLine(o,x.item,x.index)).join('')}${isReady?`<button class="restore" type="button" data-action="restore" data-id="${esc(o.id)}">↶ Reabrir</button>`:allDone?`<button class="ready" type="button" data-action="ready" data-id="${esc(o.id)}">✓ Marcar listo</button>`:''}</div></article>`;
+    return `<article class="ticket" data-sent="${esc(o.createdAt)}" data-ticket="${esc(o.id)}"><div class="ticket-head"><div><div class="table">${o.kind==='quick'?'Venta ':''}${esc(o.tableNumber)}</div><div class="client">${esc(o.customer||'Sin nombre')}${o.waiter&&o.waiter!=='Caja'?` · <span class="waiter">${esc(o.waiter)}</span>`:''}</div></div><span class="age" title="Tiempo desde el envío del pedido"></span></div><div class="ticket-body"><small class="ticket-ref">Pedido ${esc(o.queueSeq)} · ${esc(when(o.createdAt))}${isReady&&o.stationReady?.[STATION]?' · Preparación '+duration(Math.max(0,Date.parse(o.stationReady[STATION])-Date.parse(o.createdAt))):''}</small>${stationItems(o).map(x=>itemLine(o,x.item,x.index)).join('')}${isReady?`<button class="restore" type="button" data-action="restore" data-id="${esc(o.id)}">↶ Reabrir</button>`:allDone?`<button class="ready" type="button" data-action="ready" data-id="${esc(o.id)}">✓ Marcar listo</button>`:`<button class="ready" type="button" data-action="ready-all" data-id="${esc(o.id)}">✓ Todo listo</button>`}</div></article>`;
   }
   // Título, enlaces a los otros KDS y aviso si este KDS propio ya no existe.
   function pintarCabecera(){
@@ -104,6 +104,12 @@ Ladera.start(()=>{
       }else if(action==='ready'){
         const {total,completed}=totals(o);
         if(total!==completed||stationIsReady(o,STATION))return {};
+        initializeStations(o);o.stationReady[STATION]=new Date().toISOString();
+        synchronizeOverallStatus(o);
+      }else if(action==='ready-all'){
+        // v7.6: un toque marca todas las unidades de esta estación y el pedido listo.
+        if(stationIsReady(o,STATION))return {};
+        for(const x of stationItems(o))x.item.doneQty=qty(x.item);
         initializeStations(o);o.stationReady[STATION]=new Date().toISOString();
         synchronizeOverallStatus(o);
       }else if(action==='restore'){

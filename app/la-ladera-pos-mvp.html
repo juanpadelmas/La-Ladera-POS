@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#28312b">
-  <title>La Ladera · POS de mesas v7.5.1</title>
+  <title>La Ladera · POS de mesas v7.6.0</title>
   <style>
 /* v5: compact state of each station below global status */
 .station-flags{display:flex;flex-wrap:wrap;gap:5px;min-height:18px}
@@ -759,7 +759,7 @@ html[data-rol="dispositivo"] .menu-seccion.solo-caja{display:none!important}
 <div class="app">
   <!-- Pantalla completa: resumen, estado de caja y boletas, y herramientas viven en el menú. -->
   <dialog id="menu-dialog" class="menu-panel" aria-label="Menú del POS">
-    <div class="menu-head"><div><strong>La Ladera · POS</strong><small id="menu-subtitulo">v7.5.1 · boletas producción y ERP</small></div><button type="button" class="close" data-close="menu-dialog" aria-label="Cerrar menú">×</button></div>
+    <div class="menu-head"><div><strong>La Ladera · POS</strong><small id="menu-subtitulo">v7.6.0 · boletas producción y ERP</small></div><button type="button" class="close" data-close="menu-dialog" aria-label="Cerrar menú">×</button></div>
     <div class="menu-metrics"><div class="metric"><strong id="metric-open">0</strong><span>Abiertas</span></div><div class="metric outstanding"><strong id="metric-outstanding">$0</strong><span>Por cobrar</span></div><div class="metric"><strong id="metric-paid">0</strong><span>Cerradas</span></div><div class="metric"><strong id="metric-total">$0</strong><span>Cobrado</span></div></div>
     <!-- Secciones por frecuencia de uso: turno y caja, boletas, pantallas KDS, reportes, carta, equipos y respaldos. -->
     <section class="menu-seccion solo-caja" id="menu-sec-turno" aria-labelledby="menu-h-turno"><h3 id="menu-h-turno">Turno y caja</h3>
@@ -822,7 +822,7 @@ html[data-rol="dispositivo"] .menu-seccion.solo-caja{display:none!important}
 <dialog id="void-dialog"><form class="dialog-inner" id="void-form"><div class="dialog-header"><div><h2>Anular producto confirmado</h2><p class="dialog-desc">Solo en mesas abiertas. Se descontará de la cuenta y se actualizarán las comandas de Cocina o Bar.</p></div><button type="button" class="close" data-close="void-dialog" aria-label="Cerrar">×</button></div>
 <div class="dialog-fields"><div class="void-dialog-product" id="void-product-label"></div><div class="field"><label for="void-quantity">Cantidad a anular *</label><select id="void-quantity" required></select></div><div class="field"><label for="void-reason">Motivo de la anulación *</label><textarea id="void-reason" class="void-comment" required minlength="3" maxlength="500" placeholder="Ej. Cliente cambió su pedido / error al comandar"></textarea></div><div class="void-dialog-note">Si ya fue preparada o entregada, la anulación ajusta la cuenta y los registros, pero no revierte físicamente la entrega.</div></div><div class="error" id="void-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn" data-close="void-dialog">Cancelar</button><button type="submit" class="btn btn-danger" id="confirm-void">Confirmar anulación</button></div></form></dialog>
 <dialog id="comment-dialog"><form class="dialog-inner" id="comment-form"><div class="dialog-header"><div><h2>Comentario del producto</h2><p class="dialog-desc">Se escribe desde el consumo de la mesa, no desde la carta. Los comentarios confirmados se actualizan en el KDS.</p></div><button class="close" type="button" data-close="comment-dialog" aria-label="Cerrar">×</button></div><div class="dialog-fields"><div id="comment-product-label" class="void-dialog-product"></div><div class="field"><label for="comment-text">Indicación para cocina o barra</label><textarea id="comment-text" class="void-comment" maxlength="300" rows="4" placeholder="Ej. Sin cebolla, alérgico a frutos secos, servir junto a las pizzas"></textarea><p class="comment-dialog-note">El comentario es opcional. Puedes dejarlo vacío para quitar uno existente.</p></div></div><div class="error" id="comment-error" role="alert"></div><div class="dialog-footer"><button class="btn" type="button" data-close="comment-dialog">Cancelar</button><button class="btn btn-accent" type="submit">Guardar comentario</button></div></form></dialog>
-<dialog id="payment-dialog" class="payment-dialog"><form class="dialog-inner" id="payment-form"><div class="dialog-header"><div><h2 id="payment-title">Registrar cobro</h2><p class="dialog-desc" id="payment-desc">Registra el pago recibido. Este POS no procesa dinero.</p></div><button type="button" class="close" data-close="payment-dialog" aria-label="Cerrar">×</button></div><div id="payment-body"></div><div class="error" id="payment-error" role="alert"></div><div class="dialog-footer"><button class="btn" type="button" id="payment-print-check">▤ Imprimir cuenta</button><button class="btn" type="button" data-close="payment-dialog">Cancelar</button><button class="btn btn-good" type="submit" id="payment-save">Registrar cobro</button></div></form></dialog>
+<dialog id="payment-dialog" class="payment-dialog"><form class="dialog-inner" id="payment-form"><div class="dialog-header"><div><h2 id="payment-title">Registrar cobro</h2><p class="dialog-desc" id="payment-desc">Registra el pago recibido. Este POS no procesa dinero.</p></div><button type="button" class="close" data-close="payment-dialog" aria-label="Cerrar">×</button></div><div id="payment-body"></div><div class="error" id="payment-error" role="alert"></div><div class="dialog-footer"><button class="btn" type="button" id="payment-print-check">▤ Imprimir cuenta</button><button class="btn" type="button" data-close="payment-dialog">Cancelar</button><button class="btn btn-good" type="submit" id="payment-save">Registrar cobro</button><button class="btn btn-accent" type="submit" id="payment-save-emitir" hidden style="display:none">🧾 Cobrar y emitir boleta</button></div></form></dialog>
 <dialog id="transfer-dialog" class="operation-dialog"><form class="dialog-inner" id="transfer-form"><div class="dialog-header"><div><h2>Trasladar productos</h2><p class="dialog-desc">Mueve unidades de una cuenta abierta a otra mesa. Las comandas conservarán su avance.</p></div><button type="button" class="close" data-close="transfer-dialog" aria-label="Cerrar">×</button></div><div class="operation-context" id="transfer-context"></div><div class="dialog-fields"><div class="field"><label for="transfer-qty">Cantidad a trasladar</label><select id="transfer-qty" required></select></div><div class="field"><label for="transfer-target">Mesa destino</label><select id="transfer-target" required></select></div><p class="operation-info">También puedes trasladar a una mesa predefinida libre. Quedará abierta con esos productos.</p></div><div class="error" id="transfer-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn" data-close="transfer-dialog">Cancelar</button><button type="submit" class="btn btn-accent">Confirmar traslado</button></div></form></dialog>
 <dialog id="merge-dialog" class="operation-dialog"><form class="dialog-inner" id="merge-form"><div class="dialog-header"><div><h2>Unir mesas</h2><p class="dialog-desc">Traslada todos los consumos y comandas a una mesa destino y libera la mesa de origen.</p></div><button type="button" class="close" data-close="merge-dialog" aria-label="Cerrar">×</button></div><div class="operation-context" id="merge-context"></div><div class="dialog-fields"><div class="field"><label for="merge-target">Mesa que conservará la cuenta</label><select id="merge-target" required></select></div><div class="operation-warning">Por seguridad, la mesa de origen no puede tener abonos. Los pagos y propinas existentes en la mesa destino se conservan. No se generan nuevas comandas.</div></div><div class="error" id="merge-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn" data-close="merge-dialog">Cancelar</button><button type="submit" class="btn btn-accent">Unir y liberar origen</button></div></form></dialog>
 
@@ -1509,6 +1509,10 @@ Ladera.start(async ()=>{
     const remaining=$('pay-after');if(remaining)remaining.textContent=money(Math.max(0,due-base));
     $('payment-save').disabled=!valid;
     $('payment-save').textContent=p.quickAction?'Confirmar cobro y venta':base===due?(LaderaFiscal.activa()?'Cobrar saldo':'Cobrar y cerrar mesa'):'Registrar abono';
+    // v7.6: cobro y boleta en un paso cuando el pago salda la cuenta (o es venta rápida) con boleta 39.
+    const unPaso=LaderaFiscal.activa()&&valid&&(p.quickAction||base===due)&&(p.doc||LaderaFiscal.documentoPorDefecto(p.method))==='boleta39';
+    $('payment-save-emitir').hidden=!unPaso;$('payment-save-emitir').style.display=unPaso?'':'none';$('payment-save-emitir').disabled=!valid;
+    if(unPaso)$('payment-save').textContent=p.quickAction?'Sólo cobrar':'Sólo cobrar';
     const hint=$('pay-doc-hint');if(hint)hint.textContent=LaderaFiscal.textoCobro(p,valid&&base===due);
   }
   function renderPaymentBody(){
@@ -1530,9 +1534,11 @@ Ladera.start(async ()=>{
     $('payment-print-check').hidden=isQuick;
     paymentPreviewUpdate();
   }
+  // v7.6: el cobro parte con el último medio usado en este navegador (débito si no hay).
+  const ultimoMedio=()=>{try{const m=localStorage.getItem('laladera-ultimo-medio');return Object.hasOwn(payMethodLabel,m)?m:'debito';}catch{return 'debito';}};
   function openPaymentDialog(t,quickAction=null){
     if(!t||t.paidAt||quickAction&&!quickSale(t)||!quickAction&&(isDraft()||draftItems.length)||!quickAction&&balance(t)<=0)return;
-    paymentDraft={tableId:t.id,quickAction,mode:!quickAction&&t.splitPlan?.completed<t.splitPlan?.parts?'split':'amount',amount:String(quickAction?sum(draftItems):balance(t)),parts:2,selected:{},method:'debito',tipMode:'10',tipCustom:'0',doc:null,docNote:''};
+    paymentDraft={tableId:t.id,quickAction,mode:!quickAction&&t.splitPlan?.completed<t.splitPlan?.parts?'split':'amount',amount:String(quickAction?sum(draftItems):balance(t)),parts:2,selected:{},method:ultimoMedio(),tipMode:'10',tipCustom:'0',doc:null,docNote:''};
     $('payment-error').textContent='';renderPaymentBody();showDialog('payment-dialog');
     const draftRef=paymentDraft,wasActive=LaderaFiscal.activa();
     LaderaFiscal.cargarConfig().then(()=>{if(paymentDraft===draftRef&&$('payment-dialog').open&&wasActive!==LaderaFiscal.activa())renderPaymentBody();});
@@ -1574,9 +1580,15 @@ Ladera.start(async ()=>{
       if(balance(t)===0){t.splitPlan=null;if(cierre)t.fiscalCierre=cierre;cerrarOEsperarBoleta(t,now);}
       await save();
     }
+    try{localStorage.setItem('laladera-ultimo-medio',p.method);}catch{}
     paymentDraft=null;$('payment-dialog').close();render();
     LaderaFiscal.despuesDeGuardar(payment,t.fiscalCierre===cierre?cierre:null);
     // Segundo paso: «Emitir e imprimir boleta» queda fijo al pie de la cuenta.
+    // v7.6: con «Cobrar y emitir boleta» ese paso se hace de inmediato.
+    if(p.emitirAhora){
+      const x=[t.fiscalCierre===cierre?cierre:null,payment.fiscal].find(f=>f?.clave&&f.documento==='boleta39');
+      if(x)LaderaFiscal.emitirEImprimir(x.clave);
+    }
   }
   $('payment-body').addEventListener('click',e=>{
     const mode=e.target.closest('[data-payment-mode]');
@@ -1629,7 +1641,7 @@ Ladera.start(async ()=>{
     LaderaFiscal.notificarReversa([...originals.map(p=>p.fiscal?.clave),t.fiscalCierre?.clave].filter(Boolean),{responsable:operator,motivo:reason,pagoReversaId:t.saleVoid.id});
   });
   let paymentBusy=false;
-  $('payment-form').addEventListener('submit',async e=>{e.preventDefault();if(paymentBusy)return;paymentBusy=true;$('payment-save').disabled=true;try{await commitPayment()}catch(error){$('payment-error').textContent=error.message||'No se pudo registrar el pago.';}finally{paymentBusy=false;if(paymentDraft)paymentPreviewUpdate();}});
+  $('payment-form').addEventListener('submit',async e=>{e.preventDefault();if(paymentBusy)return;paymentBusy=true;$('payment-save').disabled=true;$('payment-save-emitir').disabled=true;if(paymentDraft)paymentDraft.emitirAhora=e.submitter?.id==='payment-save-emitir';try{await commitPayment()}catch(error){$('payment-error').textContent=error.message||'No se pudo registrar el pago.';}finally{paymentBusy=false;if(paymentDraft)paymentPreviewUpdate();}});
   function paymentHistory(t){
     if(isDraft()||quickSale(t)&&!t.paidAt)return '';
     const history=payRecords(t);
@@ -1698,6 +1710,8 @@ Ladera.start(async ()=>{
   const modoImpresion=()=>/(?:^|;\s*)ladera_caja=(directa|dialogo)(?:;|$)/.exec(document.cookie)?.[1]||null;
   const ventanaCaja=()=>Ladera.modo!=='servidor'||!!modoImpresion();
   let impresionConDialogo=false;
+  // v7.6: con impresión directa la boleta se marca impresa sola si nadie pulsa «Reimprimir».
+  LaderaFiscal.confirmarSola(()=>modoImpresion()==='directa'&&!impresionConDialogo);
   function pintarAvisoImpresion(){
     const el=$('impresion-aviso'),modo=modoImpresion();
     if(esGarzon()||Ladera.modo!=='servidor'||(modo==='directa'&&!impresionConDialogo)){el.hidden=true;return;}
@@ -1978,10 +1992,12 @@ Ladera.start(async ()=>{
     if(t.paidAt)return;
     if(action==='add-product'){
       const p=state.products.find(p=>p.id===id);if(!p)return;
-      // Cada selección agrega una línea nueva. Para pedir varias unidades de
-      // una misma línea se usan sus botones +/- del consumo antes de confirmar.
-      // Nunca fusionar con lo ya confirmado ni con otras líneas del borrador.
-      draftItems.push({id:uid(),productId:p.id,name:p.name,price:p.price,category:category(p),categoria:categoriaDe(p).id,qty:1});
+      // v7.6: tocar otra vez el mismo producto suma una unidad a su línea del borrador
+      // (si esa línea no tiene nota), así Cocina y Bar leen «2x» en vez de dos «1x».
+      // Nunca se fusiona con lo ya confirmado. Con nota, va en una línea aparte.
+      const igual=draftItems.find(i=>i.productId===p.id&&!i.libre&&!String(i.note||'').trim()&&i.price===p.price);
+      if(igual)igual.qty++;
+      else draftItems.push({id:uid(),productId:p.id,name:p.name,price:p.price,category:category(p),categoria:categoriaDe(p).id,qty:1});
       if(tablesExpanded)searchTerm='';render();if(tablesExpanded)$('search')?.focus();return;
     }
     if(action==='inc'||action==='dec'){const item=draftItems.find(i=>i.id===id);if(!item)return;item.qty+=action==='inc'?1:-1;if(item.qty<=0)draftItems=draftItems.filter(i=>i.id!==id);render();return}

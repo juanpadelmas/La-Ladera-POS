@@ -1,4 +1,4 @@
-# La Ladera POS v7.5.1 con boletas y ERP - iniciador para la caja Windows.
+# La Ladera POS v7.6.0 con boletas y ERP - iniciador para la caja Windows.
 # Sirve el POS y la API fiscal en el mismo origen de loopback (http://localhost:PUERTO).
 # Uso: iniciar-caja-windows.cmd [-Config privado\config.json] [-PerfilPrueba] [-SinImpresionDirecta] [-NavegadorPredeterminado]
 # Por defecto abre Edge (o Chrome) con un perfil dedicado a la caja y --kiosk-printing:

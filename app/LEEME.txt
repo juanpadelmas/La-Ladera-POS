@@ -1,20 +1,33 @@
 LA LADERA · POS, KDS COCINA Y BAR, CAJA
-Versión 7.4.1
+Versión 7.6.0
 
-INICIO Y ACTUALIZACIÓN EN MAC
-1. Cierra las pestañas del POS, Cocina, Bar y Caja anteriores y detén su
-   servidor antes de cambiar de versión. Descomprime toda esta carpeta.
-2. Ejecuta iniciar-pos.command. Requiere Python 3. Si macOS lo solicita,
-   usa clic derecho y Abrir. Mantén la Terminal abierta durante el servicio.
-3. Abre http://localhost:8765/la-ladera-pos-mvp.html en el mismo perfil
-   de Chrome que usabas anteriormente. Cocina, Bar y Caja se abren desde
-   «Resumen y herramientas». El servicio está limitado a este equipo.
-4. La primera apertura copia los datos compatibles de la versión anterior
-   desde localStorage a IndexedDB. Conserva la copia anterior. Las nuevas
-   operaciones se guardan en IndexedDB. Una versión anterior verá su propia
-   copia histórica. Evita atender alternando versiones, perfiles o puertos.
-5. Descarga «Guardar respaldo completo» al comenzar y al terminar un turno.
-   Guarda el archivo en un lugar privado: contiene las cuentas y los cobros.
+INICIO
+1. Windows: doble clic en iniciar-caja-windows.cmd (carpeta superior).
+   Mac: iniciar-caja-mac.command. Node.js viene incluido en runtime\.
+   Mantén abierta la ventana negra del servidor durante el servicio.
+2. La caja se abre sola en http://localhost:8765 con impresión directa.
+   Cocina, Bar, Cajas y turnos y Reportes se abren desde el menú ☰.
+3. Teléfonos y tablets por WiFi: configurar-wifi y luego «📱 Teléfonos».
+4. Configuración, boletas, historial y perfil del navegador viven en
+   %LOCALAPPDATA%\LaLaderaPOS (Windows), fuera de esta carpeta.
+5. «Guardar respaldo completo» al terminar cada turno. Guárdalo en un lugar
+   privado: contiene las cuentas y los cobros.
+
+NOVEDADES v7.6.0
+• Historial por día: al cerrar el turno, las mesas cerradas hace más de
+  3 días y sus comandas pasan a datos\historial (un archivo por día).
+  El POS, los KDS y los teléfonos quedan livianos aunque pasen meses.
+  «Cajas y turnos» y «Reportes de venta» leen el historial solos.
+  «Cerradas» y «Corregir venta» muestran los últimos 3 días.
+• Dos pantallas guardando a la vez ya no pierden la comanda: se combinan
+  los cambios por mesa y por comanda. Sólo se avisa si ambas tocaron la
+  misma mesa o la misma comanda.
+• Cobro en un paso: «🧾 Cobrar y emitir boleta» registra el pago, emite e
+  imprime. Con impresión directa la boleta se marca impresa sola a los
+  6 segundos (pulsa «Reimprimir» si no salió).
+• Tocar dos veces el mismo producto suma «2x» en la misma línea.
+• KDS: «✓ Todo listo» marca el pedido completo de un toque.
+• El cobro parte con el último medio de pago usado en esta caja.
 
 PRIMER PEDIDO
 • Si la carta está vacía, abre una mesa y elige «Crear producto» o «Cargar
@@ -58,11 +71,11 @@ CAJA Y CORRECCIONES
   El CSV permite consultar los reportes. La precuenta se imprime desde el
   navegador: rollo de 80 mm, sin encabezados ni pies.
 
-DATOS LOCALES
-Las pantallas comparten datos en este navegador, perfil y dirección.
-No existe sincronización entre dispositivos. Limpiar los datos del sitio
-borra la base local. Con iniciar-pos.command (Python) el sistema no emite
-boletas tributarias.
+DATOS
+Con el servidor de la caja todas las pantallas comparten los mismos datos
+en vivo. El archivo vivo guarda el servicio de los últimos días; el resto
+está en datos\historial. Copia %LOCALAPPDATA%\LaLaderaPOS completo como
+respaldo del local.
 
 BOLETAS 39 POR COBRO (COPIA DE TRABAJO, EN PRUEBA)
 • Requiere el servidor local de la caja (iniciar-caja-windows.cmd en la

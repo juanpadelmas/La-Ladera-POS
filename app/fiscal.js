@@ -295,6 +295,11 @@ const LaderaFiscal = (() => {
     try { await imprimirAhora(v.clave); } finally { imprimiendo = false; siguienteImpresion(); }
   }
 
+  // v7.6: con impresión directa (sin diálogo) la boleta se marca impresa sola a los pocos
+  // segundos, salvo que la cajera pulse «Reimprimir» o «Cerrar». El POS define cuándo aplica.
+  let autoConfirmar = () => false;
+  const SEGUNDOS_AUTO = 6;
+  function confirmarSola(fn) { autoConfirmar = typeof fn === 'function' ? fn : () => false; }
   async function imprimirAhora(clave) {
     const v = estados.get(clave);
     if (!v?.folio) return;
@@ -310,6 +315,18 @@ const LaderaFiscal = (() => {
       estados.set(clave, await pedir('/impresion', { cuerpo: { clave, estado: 'dialogo', detalle: info?.altoMm ? `PDF de ${info.altoMm} mm` : '' } }));
       msg.textContent = 'Enviada a la impresora. Si no salió completa (folio, detalle y timbre), reimprime el mismo folio.'
         + (info?.altoMm > 400 ? ` Atención: el PDF mide ${info.altoMm} mm de alto; puede alimentar papel en blanco.` : '');
+      clearInterval(dlg._auto);
+      if (autoConfirmar() && !(info?.altoMm > 400)) {
+        let n = SEGUNDOS_AUTO;
+        const base = msg.textContent;
+        msg.textContent = `${base} Se marcará como impresa en ${n} s.`;
+        dlg._auto = setInterval(() => {
+          if (!dlg.open || dlg.dataset.clave !== clave) { clearInterval(dlg._auto); return; }
+          if (--n > 0) { msg.textContent = `${base} Se marcará como impresa en ${n} s.`; return; }
+          clearInterval(dlg._auto);
+          dlg.querySelector('[data-print="confirmada"]')?.click();
+        }, 1000);
+      }
     } catch (err) {
       msg.textContent = 'No se pudo enviar a imprimir: ' + err.message + ' Puedes reintentar: se usa siempre el mismo folio.';
     }
@@ -329,6 +346,7 @@ const LaderaFiscal = (() => {
     document.body.append(d);
     d.addEventListener('click', async e => {
       const b = e.target.closest('[data-print]'); if (!b) return;
+      clearInterval(d._auto);
       const clave = d.dataset.clave, accion = b.dataset.print;
       e.preventDefault();
       if (accion === 'fallida') {
@@ -519,7 +537,7 @@ const LaderaFiscal = (() => {
   }
 
   return {
-    iniciar, cargarConfig, activa, seccionCobro, documentoPorDefecto, prepararIntencion, prepararCierre, textoCobro, despuesDeGuardar, emitirEImprimir,
+    iniciar, cargarConfig, activa, confirmarSola, seccionCobro, documentoPorDefecto, prepararIntencion, prepararCierre, textoCobro, despuesDeGuardar, emitirEImprimir,
     bloqueCuenta, botonPendiente, pendientesDe, boletasPorEmitir, revisar, abrirPanel, notificarReversa, registrarEvento, impresora, claveImpresa,
     estado: clave => estados.get(clave) || null, documentadoPorLinea: C.documentadoPorLinea,
   };
