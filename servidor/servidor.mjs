@@ -30,7 +30,9 @@ import {
 import { Dispositivos } from './dispositivos.mjs';
 import { Historial, archivar } from './archivo.mjs';
 
-export const VERSION = '7.6.0';
+import { clavesRevocadas, motivoRevocacion, revocarCobro } from './cobros.mjs';
+
+export const VERSION = '7.6.1';
 const APP = path.join(RAIZ, 'app');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
 const LIMITE_CUERPO = 256 * 1024;
@@ -214,6 +216,16 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
     };
   }
 
+  const posVivo = () => JSON.parse(servicio.filas[CLAVES.pos]?.raw ?? 'null') || {tables: []};
+  const cajaViva = () => JSON.parse(servicio.filas[CLAVES.cash]?.raw ?? 'null');
+  const claveRevocada = clave => {
+    if (!clave) return false;
+    const mesas = posVivo().tables;
+    if (mesas.some(t => clavesRevocadas(t).includes(clave))) return true;
+    if (mesas.some(t => t.fiscalCierre?.clave === clave || (t.payments ?? []).some(p => p.fiscal?.clave === clave))) return false;
+    return historial.leer().tables.some(t => clavesRevocadas(t).includes(clave));
+  };
+
   async function api(req, res, url) {
     const metodo = req.method;
     const ruta = url.pathname.replace(/^\/api\/fiscal/, '');
@@ -229,6 +241,7 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
     if (!emisor) return responder(res, 503, { error: motivoInactiva || 'Emisión no disponible.' });
     if (ruta === '/emitir' && metodo === 'POST') {
       const { intencion } = await leerCuerpo(req);
+      if (claveRevocada(intencion?.clave)) return responder(res, 409, {error: 'Cobro revocado: no se puede emitir.'});
       const r = await emisor.solicitar(intencion);
       if (r.estado !== 'emitida') log(`Cobro ${r.pagoId.slice(0, 8)} · ${r.estado}${r.error ? ' · ' + r.error : ''}`);
       else log(`Boleta folio ${r.folio} · ${r.intencion.monto} · cobro ${r.pagoId.slice(0, 8)}`);
@@ -270,6 +283,7 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
     }
     if (ruta === '/conciliar' && metodo === 'POST') {
       const b = await leerCuerpo(req);
+      if (claveRevocada(b.clave)) return responder(res, 409, {error: 'Cobro revocado: no se puede conciliar ni emitir.'});
       const r = await emisor.conciliar(b.clave, b);
       log(`Conciliación ${b.accion} · cobro ${r.pagoId.slice(0, 8)} · ${r.estado}`);
       return responder(res, 200, vistaPublica(r));
@@ -305,6 +319,31 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
       return responder(res, 200, { modo: 'servidor', rol: quien.rol, dispositivo: quien.dispositivo?.nombre ?? null, vacio: servicio.vacio(), red: config.red.habilitada });
     }
     if (quien.rol === 'anonimo') return responder(res, 401, { vincular: true });
+    if (ruta === '/cobros' && req.method === 'GET') {
+      if (quien.rol !== 'caja') return responder(res, 403, {error:'Sólo desde la caja.'});
+      const pos = posVivo(), caja = cajaViva(), vivos = new Set(pos.tables.map(t => t.id));
+      const desde = url.searchParams.get('desde') || '0000-00-00', hasta = url.searchParams.get('hasta') || '9999-99-99';
+      const mesas = [...pos.tables, ...historial.leer().tables.filter(t => !vivos.has(t.id))];
+      const registro = emisor?.registro, filas = [], emisorActual = emisor?.emisorActual();
+      const dirFiscal = config.emisor.rut && config.emisor.local ? path.join(baseDatos, config.ambiente, config.emisor.rut, config.emisor.local) : null;
+      const consulta = registro || (dirFiscal && fs.existsSync(path.join(dirFiscal, 'documentos')) ? new Registro(dirFiscal) : null);
+      for (const t of mesas) for (const p of [...(t.payments ?? []), ...(t.revokedPayments ?? [])]) {
+        const fecha = Number.isFinite(Date.parse(p.at)) ? diaSantiago(p.at) : '';  if (fecha < desde || fecha > hasta) continue;
+        const cierre = p.revocadoAt ? p.cierreRevocado : t.fiscalCierre;
+        const x = p.fiscal?.clave ? p.fiscal : cierre?.pagos?.includes(p.id) ? cierre : p.fiscal;
+        filas.push({mesaId:t.id, mesa:(t.kind === 'quick' ? 'Venta ' : 'Mesa ') + t.number, cliente:t.customer, p, x, fecha,
+          documento:x?.clave ? vistaPublica(consulta?.leer(x.clave)) : null,
+          bloqueo:p.revocadoAt ? 'Ya revocado' : !vivos.has(t.id) ? 'Cobro histórico' : motivoRevocacion(t,p,caja,registro,pos.tables,emisorActual)});
+      }
+      return responder(res, 200, {cobros:filas});
+    }
+    if (ruta === '/revocar-cobro' && req.method === 'POST') {
+      if (quien.rol !== 'caja') return responder(res, 403, {error:'Sólo desde la caja.'});
+      const b = await leerCuerpo(req), pos = posVivo();
+      revocarCobro({pos,caja:cajaViva(),registro:emisor?.registro,emisorActual:emisor?.emisorActual(),mesaId:b.mesaId,pagoId:b.pagoId,motivo:b.motivo,responsable:b.responsable,ahora:(reloj ? reloj() : new Date()).toISOString()});
+      const rows = servicio.escribir({cambios:{[CLAVES.pos]:JSON.stringify(pos)},esperado:{[CLAVES.pos]:servicio.filas[CLAVES.pos]?.rev ?? 0}}, {rol:'servidor'});
+      return responder(res,200,{rows});
+    }
     if (ruta === '/historial' && req.method === 'GET') {
       // Reportes y turnos antiguos: sólo la caja. ?desde=AAAA-MM-DD&hasta=AAAA-MM-DD (días comerciales).
       if (quien.rol !== 'caja') return responder(res, 403, { error: 'Los reportes se ven en el computador de la caja.' });

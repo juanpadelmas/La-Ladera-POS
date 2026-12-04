@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { revocarCobro, motivoRevocacion, clavesRevocadas } from '../servidor/cobros.mjs';
+import { validarCambioDispositivo, CLAVES } from '../servidor/servicio.mjs';
+import { createRequire } from 'node:module';
+const C = createRequire(import.meta.url)('../app/fiscal-calculo.js');
+const ahora='2026-12-04T23:00:00.000Z';
+const caja={turnos:[{id:'t',status:'open'}],sessions:[{id:'c',status:'open',turnoId:'t'}]};
+const emisorActual={ambiente:'simulador',rut:'76086428-5',local:'prueba'};
+const registro=(r=null,ocupada=false)=>({leer:()=>r,bloqueos:new Map(ocupada?[['p',true]]:[])});
+const base=()=>({tables:[{id:'m',number:'C1',paidAt:ahora,cobradaAt:ahora,splitPlan:{parts:2},items:[{id:'i',name:'Pizza',qty:1,price:10000}],payments:[{id:'p',at:ahora,amount:6000,tip:600,method:'debito',shiftId:'c',allocations:[{lineId:'i',qty:1}]},{id:'q',at:ahora,amount:4000,tip:400,method:'efectivo',shiftId:'c'}]}]});
+const rev=(pos,extra={})=>revocarCobro({pos,caja,mesaId:'m',pagoId:'p',motivo:'error de caja',responsable:'Caja',ahora,registro:registro(),emisorActual,...extra});
+test('revocar un cobro conserva auditoría y consumo; libera monto, propina y asignación',()=>{const pos=base(),t=rev(pos);assert.equal(t.paidAt,null);assert.equal(t.cobradaAt,undefined);assert.equal(t.splitPlan,null);assert.equal(t.items[0].qty,1);assert.deepEqual(t.payments.map(p=>p.id),['q']);assert.equal(t.revokedPayments[0].amount,6000);assert.equal(t.revokedPayments[0].tip,600);assert.equal(t.revokedPayments[0].allocations[0].qty,1);assert.equal(t.revokedPayments[0].motivoRevocacion,'error de caja');assert.throws(()=>rev(pos),/ya no/);});
+test('no revocar con caja cerrada, mesa reutilizada ni boleta emitida o incierta',()=>{const pos=base(),t=pos.tables[0],p=t.payments[0];assert.match(motivoRevocacion(t,p,{},registro(),pos.tables),/cerrada/);assert.match(motivoRevocacion(t,p,caja,registro(),[t,{id:'n',number:'C1'}]),/ocupada/);p.fiscal={documento:'boleta39',clave:'p',emisor:emisorActual};for(const r of [{estado:'emitida',folio:10},{estado:'firmada'},{estado:'incierta'},{estado:'creada',externoId:4}])assert.throws(()=>rev(pos,{registro:registro(r)}),/emisión o incidencia/);assert.throws(()=>rev(pos,{registro:registro(null,true)}),/en curso/);assert.throws(()=>rev(pos,{registro:null}),/verificar/);assert.throws(()=>rev(pos,{emisorActual:{...emisorActual,local:'otro'}}),/verificar/);assert.equal(t.payments.length,2);});
+test('revocar boleta sin emitir o rechazada sin ID registra claves y cambia identificador de cierre',()=>{const pos=base(),t=pos.tables[0];t.payments[0].fiscal={documento:'boleta39',clave:'p',emisor:emisorActual};t.fiscalCierre={documento:'boleta39',clave:'cierre',emisor:emisorActual};rev(pos,{registro:registro({estado:'rechazada'})});assert.deepEqual(clavesRevocadas(t),['p','cierre']);assert.equal(t.fiscalCierre,undefined);assert.equal(t.revisionCierre,1);const pago=t.payments[0];pago.fiscal=C.marcaAbono({...pago,mode:'amount'},{emisor:emisorActual});const c=C.crearIntencionCierre(t,{mesa:'C1',at:ahora});assert.equal(c.pagoId,'cierre-m-r1');});
+test('teléfonos no pueden editar orden de carta rápida ni auditoría de revocaciones',()=>{const pos=base(),filas={[CLAVES.pos]:{raw:JSON.stringify(pos)}};assert.throws(()=>validarCambioDispositivo(filas,{[CLAVES.pos]:JSON.stringify({...pos,ordenCartaRapida:['bebida']})}),/categorías/);pos.tables[0].revokedPayments=[{id:'p'}];assert.throws(()=>validarCambioDispositivo(filas,{[CLAVES.pos]:JSON.stringify(pos)}),/cobros/);});
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { configPorDefecto, guardarConfig } from '../servidor/config.mjs';
+import { crearServidor } from '../servidor/servidor.mjs';
+import { Servicio } from '../servidor/servicio.mjs';
+test('API cobros sin emisión fiscal: lista, revoca, persiste y rechaza repetir',async t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'cobros-'));const cfg=configPorDefecto();cfg.datos=path.join(dir,'datos');cfg.puerto=18767;cfg.origenCaja='http://localhost:18767';const ruta=path.join(dir,'config.json');guardarConfig(ruta,cfg);
+ const previo=new Servicio(path.join(cfg.datos,'servicio'));const cambios={[CLAVES.pos]:JSON.stringify(base()),[CLAVES.cash]:JSON.stringify(caja)};previo.escribir({cambios,esperado:{[CLAVES.pos]:0,[CLAVES.cash]:0}},{rol:'servidor'});
+ const s=crearServidor({archivoConfig:ruta,silencioso:true,reloj:()=>new Date(ahora)});t.after(()=>{s.server.close();s.soltarBloqueo();fs.rmSync(dir,{recursive:true,force:true});});await new Promise(ok=>s.server.listen(cfg.puerto,'127.0.0.1',ok));
+ const get=()=>fetch(cfg.origenCaja+'/api/datos/cobros',{headers:{'X-Ladera-Datos':'1'}});const post=()=>fetch(cfg.origenCaja+'/api/datos/revocar-cobro',{method:'POST',headers:{'X-Ladera-Datos':'1','Content-Type':'application/json',Origin:cfg.origenCaja},body:JSON.stringify({mesaId:'m',pagoId:'p',motivo:'error registro',responsable:'Caja'})});
+ const listado=await (await get()).json();assert.equal(listado.cobros.length,2);assert.equal(listado.cobros[0].bloqueo,'');assert.equal((await post()).status,200);const despues=await (await get()).json();assert.equal(despues.cobros.length,2);assert.equal(despues.cobros.find(x=>x.p.id==='p').p.revocadoAt,ahora);assert.equal((await post()).status,409);assert.equal(JSON.parse(s.servicio.filas[CLAVES.pos].raw).tables[0].payments.length,1);
+});

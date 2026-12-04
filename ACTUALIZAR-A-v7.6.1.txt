@@ -1,0 +1,33 @@
+LA LADERA POS v7.6.1 — COBROS Y BOLETAS / CARTA RÁPIDA
+
+CAMBIOS
+- Menú > Cobros y boletas: historial de cobros vivos y archivados, filtros por
+  boleta emitida, sin boleta y revocados; buscador por mesa, cliente, folio,
+  medio, monto y estado. Se conservan las acciones de conciliación fiscal.
+- Revocar cobro: sólo en la caja abierta donde se registró, con responsable,
+  motivo y confirmación. El registro se conserva en la auditoría de la mesa,
+  deja de sumar a la caja y libera saldo y unidades pagadas. No cambia las
+  comandas. No devuelve dinero ni anula pagos bancarios.
+- No se revocan boletas emitidas, emisiones en curso o inciertas, documentos
+  con ID externo, cobros documentados por otro canal, cajas cerradas ni mesas
+  cerradas cuyo puesto ya fue ocupado por otra cuenta.
+- Menú > Carta > Orden de carta rápida: subir/bajar secciones y guardar.
+  Se comparte entre equipos sin modificar la carta del ERP ni las estaciones.
+- Sin lápiz de edición en la carta rápida. Si la carta es local, editar desde
+  Menú > Carta > Editar productos; si viene del ERP, editar desde el ERP.
+
+ACTUALIZACIÓN SOBRE 7.6.0
+1. Fuera del servicio: termina cuentas, revisa documentos y cierra el turno.
+2. Guarda respaldo completo desde el menú y copia la carpeta persistente
+   %LOCALAPPDATA%\LaLaderaPOS a un lugar seguro (contiene datos y credenciales).
+3. Cierra POS, caja, KDS, teléfonos y servidor (ventana negra).
+4. Extrae el ZIP de actualización sobre la carpeta actual del programa (donde
+   está iniciar-caja-windows.cmd). Acepta reemplazar los archivos indicados.
+   No borres runtime, datos, privado, configuración ni perfil del navegador.
+5. Inicia como siempre. Verifica versión 7.6.1 y recarga todos los dispositivos.
+6. Revisa reportes y el historial de cobros antes de abrir el turno. Prueba el
+   orden de la carta. No emitas documentos ficticios en producción.
+
+VALIDACIÓN: 29 pruebas Node superadas; sintaxis JS validada. El navegador de
+pruebas bloqueó el acceso al servidor local; falta validar la interfaz en el PC
+real y el flujo completo de impresión/emisión. No se llamó a eFactura real.

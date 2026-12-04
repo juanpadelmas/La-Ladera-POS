@@ -36,8 +36,8 @@ export function validarCambioDispositivo(filas, cambios, dispositivo = null) {
   const antes = JSON.parse(filas[CLAVES.pos]?.raw ?? 'null') || { tables: [], products: [] };
   const despues = JSON.parse(cambios[CLAVES.pos]) || { tables: [], products: [] };
   if (JSON.stringify(antes.products ?? []) !== JSON.stringify(despues.products ?? [])) throw error(403, 'La carta se edita en el computador de la caja.');
-  if (JSON.stringify([antes.categorias ?? null, antes.impresoras ?? null]) !== JSON.stringify([despues.categorias ?? null, despues.impresoras ?? null])) throw error(403, 'Las categorías y las impresoras se configuran en el computador de la caja.');
-  const firma = t => JSON.stringify([t.payments ?? [], t.paidAt ?? null, t.saleVoid ?? null, t.fiscalCierre ?? null]);
+  if (JSON.stringify([antes.categorias ?? null, antes.impresoras ?? null, antes.ordenCartaRapida ?? null]) !== JSON.stringify([despues.categorias ?? null, despues.impresoras ?? null, despues.ordenCartaRapida ?? null])) throw error(403, 'Las categorías y las impresoras se configuran en el computador de la caja.');
+  const firma = t => JSON.stringify([t.payments ?? [], t.paidAt ?? null, t.saleVoid ?? null, t.fiscalCierre ?? null, t.revokedPayments ?? [], t.revisionCierre ?? null]);
   // Sin turno abierto (lo abre la caja) un teléfono no abre mesas.
   const caja = JSON.parse(filas[CLAVES.cash]?.raw ?? 'null');
   const hayTurno = Array.isArray(caja?.turnos) && caja.turnos.some(t => t?.status === 'open');

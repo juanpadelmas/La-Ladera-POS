@@ -181,7 +181,7 @@
     const emisor = abonos[0].fiscal.emisor;
     if (abonos.some(p => claveDe(p.fiscal.emisor, '') !== claveDe(emisor, ''))) throw Error('Los abonos de esta cuenta tienen emisores distintos. Revisa la configuración antes de cerrar.');
     const monto = suma(abonos, p => p.amount);
-    const pagoId = 'cierre-' + t.id;
+    const pagoId = 'cierre-' + t.id + (t.revisionCierre ? '-r' + t.revisionCierre : '');
     const { lineas, sobrecobertura } = asignar(t, { id: pagoId, amount: monto, mode: 'cierre' });
     const { neto, iva } = netoIva(monto);
     const intencion = {

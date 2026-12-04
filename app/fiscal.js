@@ -368,38 +368,61 @@ const LaderaFiscal = (() => {
     if (!d) {
       d = document.createElement('dialog');
       d.id = 'fiscal-panel-dialog'; d.className = 'fiscal-panel';
-      d.innerHTML = `<div class="dialog-inner"><div class="dialog-header"><div><h2>Boletas electrónicas</h2><p class="dialog-desc" data-panel-desc></p></div><button type="button" class="close" data-panel="cerrar" aria-label="Cerrar">×</button></div>
-        <div class="field fiscal-responsable"><label for="fiscal-responsable">Responsable de la conciliación</label><input id="fiscal-responsable" maxlength="80" autocomplete="off" placeholder="Nombre de quien revisa"></div>
-        <div data-panel-body></div><div class="error" data-panel-error role="alert"></div>
+      d.innerHTML = `<div class="dialog-inner"><div class="dialog-header"><div><h2>Cobros y boletas</h2><p class="dialog-desc" data-panel-desc></p></div><button type="button" class="close" data-panel="cerrar" aria-label="Cerrar">×</button></div>
+        <div class="field fiscal-responsable"><label for="fiscal-responsable">Responsable de la corrección o conciliación</label><input id="fiscal-responsable" maxlength="80" autocomplete="off" placeholder="Nombre de quien revisa"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><input type="search" data-cobro-search placeholder="Buscar mesa, cliente, folio, medio…" aria-label="Buscar cobros" style="flex:1;min-width:180px"><select data-cobro-filter aria-label="Filtrar cobros"><option value="todos">Todos los cobros</option><option value="boletas">Sólo boletas emitidas</option><option value="sin">Sin boleta emitida</option><option value="revocados">Revocados</option></select></div><div data-cobro-count class="hint"></div><div data-panel-body></div><details><summary>Libro fiscal y conciliación (hoy e incidencias)</summary><div data-fiscal-extra></div></details><div class="error" data-panel-error role="alert"></div>
         <div class="dialog-footer"><button type="button" class="btn" data-panel="csv">↓ Exportar boletas (CSV)</button><button type="button" class="btn btn-accent" data-panel="actualizar">Actualizar</button></div></div>`;
       document.body.append(d);
       d.addEventListener('click', e => accionPanel(e, d));
+      d.querySelector('[data-cobro-search]').addEventListener('input',()=>filtrarCobros(d));
+      d.querySelector('[data-cobro-filter]').addEventListener('change',()=>filtrarCobros(d));
     }
     if (!d.open) d.showModal();
     await pintarPanel(d);
   }
 
+  async function datosCobros(ruta, cuerpo) {
+    const r = await fetch('/api/datos/'+ruta,{method:cuerpo?'POST':'GET',cache:'no-store',credentials:'same-origin',headers:{'X-Ladera-Datos':'1',...(cuerpo?{'Content-Type':'application/json'}:{})},body:cuerpo?JSON.stringify(cuerpo):undefined});
+    const datos=await r.json().catch(()=>({}));if(!r.ok)throw Error(datos.error||'No se pudo consultar los cobros.');return datos;
+  }
+  const normalizar = x => String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  function filtrarCobros(d) {
+    const q=normalizar(d.querySelector('[data-cobro-search]').value), f=d.querySelector('[data-cobro-filter]').value;
+    const filas=[...d.querySelectorAll('[data-cobro-row]')];let n=0;
+    for(const tr of filas){const pasa=(!q||normalizar(tr.dataset.buscar).includes(q))&&(f==='todos'||f==='boletas'&&tr.dataset.emitida==='1'||f==='sin'&&tr.dataset.emitida==='0'&&tr.dataset.revocado==='0'||f==='revocados'&&tr.dataset.revocado==='1');tr.hidden=!pasa;if(pasa)n++;}
+    d.querySelector('[data-cobro-count]').textContent=`${n} de ${filas.length} cobros · Los revocados no suman a caja.`;
+    d.querySelector('[data-cobro-empty]').hidden=n>0;
+  }
   async function pintarPanel(d) {
-    const cuerpo = d.querySelector('[data-panel-body]'), error = d.querySelector('[data-panel-error]');
-    error.textContent = '';
-    if (!activa()) { cuerpo.innerHTML = `<p class="notice">${esc(config?.motivoInactiva || (config && !config.origenAutorizado ? 'Este origen no está autorizado para emitir.' : 'Servidor fiscal no disponible.'))}</p>`; return; }
-    let lista = [];
-    try { lista = (await pedir('/documentos')).documentos; } catch (err) { error.textContent = err.message; }
-    for (const v of lista) estados.set(v.clave, v);
-    const conocidos = new Set(lista.map(v => v.clave));
-    const locales = intencionesRecientes(24).filter(i => mismoEmisor(i.x) && !conocidos.has(i.x.clave) && i.x.documento === 'boleta39');
-    d.querySelector('[data-panel-desc]').textContent = `${config.proveedor} · RUT ${config.emisor.rut} · local ${config.emisor.local} · puesto ${config.puesto} · ${config.hoy}`;
-    const fila = v => {
-      const x = { documento: v.documento, clave: v.clave, emisor: config.emisor, creadoEn: v.creadoEn };
-      const d2 = estadoDocumento(x), i = estadoImpresion(x);
-      return `<tr><td>${esc(hora(v.creadoEn))}<br><small>${esc(v.fecha)}</small></td><td>${esc(v.mesa || '')}</td><td class="num">${money(v.monto)}<br><small>${esc(medios[v.medio] || v.medio || '')}</small></td>
-        <td><span class="fiscal-chip ${d2.css}">${esc(d2.texto)}</span>${v.reversa ? '<br><span class="fiscal-chip error">Reversa: requiere conciliación tributaria</span>' : ''}${v.error ? `<br><small class="fiscal-detalle">${esc(v.error)}</small>` : ''}${v.externoId ? `<br><small>ID eFactura ${esc(v.externoId)}</small>` : ''}</td>
-        <td>${i ? `<span class="fiscal-chip ${i.css}">${esc(i.texto)}</span>` : '—'}</td><td class="fiscal-acciones">${accionesConciliacion(v)}</td></tr>`;
+    const cuerpo=d.querySelector('[data-panel-body]'), error=d.querySelector('[data-panel-error]');error.textContent='';
+    d.querySelector('[data-panel-desc]').textContent='Historial de cobros · consumo, propina y documento tributario';
+    const extra=d.querySelector('[data-fiscal-extra]');extra.innerHTML='';
+    let filas=[];
+    try { filas=(await datosCobros('cobros')).cobros; } catch(err) {
+      error.textContent=err.message+' Revocar requiere el servidor local.';
+      filas=fuente.mesas().flatMap(t=>[...(t.payments||[]),...(t.revokedPayments||[])].map(p=>({mesaId:t.id,mesa:'Mesa '+t.number,cliente:t.customer,p,x:p.fiscal?.clave?p.fiscal:t.fiscalCierre?.pagos?.includes(p.id)?t.fiscalCierre:p.fiscal,fecha:p.at?.slice(0,10),bloqueo:'Servidor no disponible'})));
+    }
+    const revocadas=new Set(filas.filter(r=>r.p.revocadoAt).flatMap(r=>[r.p.fiscal?.clave,r.p.cierreRevocado?.clave]).filter(Boolean));
+    for(const c of revocadas)estados.delete(c);
+    for(const r of filas)if(r.x?.clave&&!revocadas.has(r.x.clave)){if(r.documento)estados.set(r.x.clave,r.documento);else if(mismoEmisor(r.x)&&dentroDeVentana(r.x)&&!enCurso.has(r.x.clave))estados.set(r.x.clave,{clave:r.x.clave,estado:'sin_registro'});}
+    const fila=({mesaId,mesa,cliente,p,x,fecha,documento:v,bloqueo})=>{
+      const rev=!!p.revocadoAt, emitida=!!v?.folio||['emitida','firmada'].includes(v?.estado);
+      const fiscal=rev?{css:'neutral',texto:'Revocado'}:v?.folio?{css:'ok',texto:'Boleta 39 · Folio '+v.folio}:x?.clave?(!v&&!dentroDeVentana(x)?{css:'neutral',texto:'Sin boleta emitida · fuera de plazo'}:estadoDocumento(x)):x?.diferida?{css:'alerta',texto:'Abono · sin boleta todavía'}:{css:'neutral',texto:'Sin boleta'};
+      const i=x?.clave&&!rev?estadoImpresion(x):null;
+      const emitir=!rev&&x?.clave&&fiscal.emitir&&!v?`<button class="btn btn-good" data-panel="enviar" data-clave="${esc(x.clave)}">Emitir e imprimir</button>`:'';
+      const acciones=rev?'—':(v&&activa()?accionesConciliacion(v):emitir)||'—';
+      const revocar=!rev&&!bloqueo&&!emitida?`<button class="btn btn-danger" data-panel="revocar" data-mesa="${esc(mesaId)}" data-pago="${esc(p.id)}">Revocar cobro</button>`:!rev&&bloqueo?`<small class="hint">${esc(bloqueo)}</small>`:'';
+      const buscar=[fecha,mesa,cliente,p.id,p.method,medios[p.method],p.amount,p.tip,v?.folio,v?.externoId,fiscal.texto,p.motivoRevocacion].join(' ');
+      return `<tr data-cobro-row data-buscar="${esc(buscar)}" data-emitida="${emitida&&!rev?1:0}" data-revocado="${rev?1:0}"><td>${esc(hora(p.at))}<br><small>${esc(fecha)}</small></td><td>${esc(mesa)}<br><small>${esc(cliente||'')}</small></td><td class="num">${money(p.amount)}<br><small>${esc(medios[p.method]||p.method)}${p.tip?' · propina '+money(p.tip):''}</small></td><td><span class="fiscal-chip ${fiscal.css}">${esc(fiscal.texto)}</span>${x?.modo==='cierre'&&!rev?'<br><small>Boleta conjunta de abonos</small>':''}${rev?`<br><small>${esc(p.motivoRevocacion)} · ${esc(p.responsableRevocacion)} · ${esc(p.revocadoAt)}</small>`:''}${v?.reversa&&!rev?'<br><small>Reversa: requiere conciliación tributaria</small>':''}</td><td>${i?`<span class="fiscal-chip ${i.css}">${esc(i.texto)}</span>`:'—'}</td><td><div class="fiscal-acciones">${acciones}${revocar}</div></td></tr>`;
     };
-    cuerpo.innerHTML = `<div class="table-wrap"><table class="fiscal-tabla"><thead><tr><th>Hora</th><th>Cuenta</th><th>Consumo</th><th>Documento</th><th>Impresión</th><th>Acciones</th></tr></thead><tbody>
-      ${lista.map(fila).join('') || '<tr><td colspan="6">Sin documentos para hoy.</td></tr>'}
-      ${locales.map(({ x }) => `<tr><td>${esc(hora(x.creadoEn))}</td><td>${esc(x.mesa)}</td><td class="num">${money(x.monto)}</td><td><span class="fiscal-chip alerta">Boleta sin emitir</span></td><td>—</td><td>${dentroDeVentana(x) ? `<button type="button" class="btn btn-good" data-panel="enviar" data-clave="${esc(x.clave)}">🧾 Emitir e imprimir</button>` : '<small>Fuera de plazo: documentar por otro canal</small>'}</td></tr>`).join('')}
-      </tbody></table></div>`;
+    filas.sort((a,b)=>String(b.p.at).localeCompare(String(a.p.at)));
+    cuerpo.innerHTML=`<div class="table-wrap" style="overflow:auto;max-height:55vh"><table class="fiscal-tabla"><thead><tr><th>Fecha / hora</th><th>Cuenta</th><th>Consumo</th><th>Documento</th><th>Impresión</th><th>Acciones</th></tr></thead><tbody>${filas.map(fila).join('')}<tr data-cobro-empty hidden><td colspan="6">No hay cobros coincidentes.</td></tr></tbody></table></div>`;
+    filtrarCobros(d);
+    if(activa())try {
+      const {documentos}=await pedir('/documentos');
+      const asociados=new Set(filas.map(r=>r.x?.clave));
+      extra.innerHTML=documentos.filter(v=>!revocadas.has(v.clave)&&!asociados.has(v.clave)).map(v=>{estados.set(v.clave,v);return `<div class="fiscal-fila">${esc(v.mesa)} · ${money(v.monto)} · ${esc(v.estado)}${v.folio?' · Folio '+esc(v.folio):''}<div class="fiscal-acciones">${accionesConciliacion(v)}</div></div>`;}).join('')||'<p class="hint">Sin documentos adicionales.</p>';
+    }catch(err){extra.textContent=err.message;}
   }
 
   function accionesConciliacion(v) {
@@ -427,7 +450,13 @@ const LaderaFiscal = (() => {
     try {
       if (tipo === 'cerrar') { d.close(); return; }
       if (tipo === 'actualizar') { await cargarConfig(); await revisar(); }
-      if (tipo === 'csv') { exportarCSV(); return; }
+      if (tipo === 'csv') { await exportarCSV(); return; }
+      if (tipo === 'revocar') {
+        const responsable=d.querySelector('#fiscal-responsable').value.trim();if(responsable.length<2)throw Error('Indica el responsable de la revocación.');
+        const motivo=prompt('Motivo de la revocación del cobro:');if(motivo===null)return;if(motivo.trim().length<3)throw Error('Indica un motivo.');
+        if(!confirm('¿Revocar este registro de cobro? Se reabrirá el saldo y se descontará de caja. No devuelve dinero ni anula un pago bancario.'))return;
+        b.disabled=true;await datosCobros('revocar-cobro',{mesaId:b.dataset.mesa,pagoId:b.dataset.pago,motivo,responsable});await fuente.actualizar?.();
+      }
       if (tipo === 'imprimir') { d.close(); await imprimirAhora(clave); return; }
       if (tipo === 'marcar') {
         const responsable = d.querySelector('#fiscal-responsable').value.trim();
@@ -472,16 +501,17 @@ const LaderaFiscal = (() => {
   function pintarFranja() {
     const el = $('fiscal-strip'), btn = $('fiscal-btn');
     if (!el) return;
-    if (!config) { el.hidden = true; if (btn) btn.hidden = true; if ($('menu-badge')) $('menu-badge').hidden = true; return; }
+    if (!config) { el.hidden = true; if (btn) btn.hidden = false; if ($('menu-badge')) $('menu-badge').hidden = true; return; }
     el.hidden = false;
-    if (btn) btn.hidden = !config.activa;
+    if (btn) btn.hidden = false;
+    for(const t of fuente.mesas())for(const p of t.revokedPayments||[]){estados.delete(p.fiscal?.clave);estados.delete(p.cierreRevocado?.clave);}
     let incidencias = 0, sinImprimir = 0, sinEmitir = 0;
     for (const v of estados.values()) {
       if (v?.estado === 'sin_registro') sinEmitir++;
       if (['incierta', 'firma_fallida', 'rechazada', 'fuera_de_plazo', 'firmada', 'sin_respuesta', 'rechazo_servidor'].includes(v?.estado) || v?.reversa) incidencias++;
       if (v?.folio && v.impresion?.estado !== 'confirmada') sinImprimir++;
     }
-    if (btn) btn.innerHTML = `▧ Boletas${incidencias + sinImprimir + sinEmitir ? ` <span class="fiscal-badge">${incidencias + sinImprimir + sinEmitir}</span>` : ''}`;
+    if (btn) btn.innerHTML = `▧ Cobros y boletas${incidencias + sinImprimir + sinEmitir ? ` <span class="fiscal-badge">${incidencias + sinImprimir + sinEmitir}</span>` : ''}`;
     // El menú ☰ avisa si hay boletas por emitir, imprimir o conciliar.
     const badge = $('menu-badge'), pendientes = config.activa ? incidencias + sinImprimir + sinEmitir : 0;
     if (badge) { badge.hidden = !pendientes; badge.textContent = pendientes; }
