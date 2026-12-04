@@ -1,0 +1,98 @@
+LA LADERA POS v7.5.0 - ACTUALIZAR DESDE v7.4.3 SIN PERDER DATOS
+================================================================
+
+Que trae v7.5.0
+  - Todo lo de v7.4.3 (boletas 39, KDS, comandas, telefonos, cierres PDF).
+  - "Conexion ERP" en el menu del POS: envia cada turno cerrado al ERP
+    (https://erp.laladera.cl), con bandeja de reintentos, envio de turnos
+    anteriores y, si se activa, la carta y los precios desde el ERP.
+  - La conexion viene APAGADA. Actualizar no envia nada al ERP.
+
+Donde estan tus datos
+  Mesas, ventas, turnos, cajas, productos, categorias, impresoras, boletas
+  (libro y PDF), contrasena de eFactura, telefonos vinculados, cierres PDF y
+  respaldos diarios estan en  %LOCALAPPDATA%\LaLaderaPOS  (no en la carpeta del
+  programa). La version nueva usa esa misma carpeta: no se borra, no se
+  restaura y no se reemiten boletas.
+
+1. ANTES DE CAMBIAR (con el turno cerrado y sin mesas abiertas)
+   - En el POS: menu > "Guardar respaldo completo" y "Exportar reporte".
+   - Copia de seguridad extra: con el POS cerrado, copia la carpeta
+       %LOCALAPPDATA%\LaLaderaPOS
+     (pegala en la barra del Explorador de archivos) a un pendrive o a otra
+     carpeta. Contiene la contrasena de eFactura: guardala en un lugar seguro.
+   - Cierra las pestanas del POS, Cocina, Bar y Caja y la ventana negra del
+     servidor.
+
+2. INSTALAR LA VERSION NUEVA EN OTRA CARPETA
+   - Clic derecho en el ZIP > Propiedades > marca "Desbloquear" > Aceptar.
+   - Extrae la carpeta completa, por ejemplo en C:\LaLadera\.
+     Queda C:\LaLadera\LaLadera_POS_KDS_v7_5_0_erp. No borres la carpeta de
+     v7.4.3 todavia: sirve para volver atras.
+   - Si la carpeta de v7.4.3 tiene una subcarpeta "privado" con config.json
+     (instalaciones antiguas), copiala tal cual a la carpeta nueva.
+   - Si tienes un acceso directo en el escritorio, hazlo de nuevo apuntando a
+     iniciar-caja-windows.cmd de la carpeta nueva.
+
+3. PRIMER INICIO
+   - Doble clic en iniciar-caja-windows.cmd de la carpeta NUEVA.
+   - NO uses "Restaurar respaldo": los datos ya estan en el servidor.
+   - Comprueba:
+       * El menu del POS dice "v7.5.0 - boletas y ERP".
+       * Estan las mesas, los turnos y cajas anteriores, los productos y las
+         categorias, y la franja de boletas dice lo mismo que antes.
+       * "Impresoras" muestra la configuracion de siempre.
+       * Menu > "Conexion ERP" dice "Apagada".
+   - Si algo falta, cierra todo y vuelve a v7.4.3 (paso 6) antes de vender.
+
+4. CONECTAR CON EL ERP (solo cuando el dueno lo autorice)
+   a. En el ERP (https://erp.laladera.cl), un administrador entra a
+      Administracion > Llaves del POS local y crea una llave para Concon,
+      por ejemplo "Caja Concon", con los permisos "Registrar turnos" y
+      "Leer la carta". Copia la llave: el ERP la muestra una sola vez.
+   b. En el POS de la caja: menu > Conexion ERP.
+        1  Direccion: https://erp.laladera.cl  > Guardar direccion
+        2  Pega la llave > Guardar llave  (queda solo en este computador)
+        3  Probar conexion: deben aparecer tres marcas verdes.
+        4  Activar envio automatico.
+      Desde ese momento cada turno que se cierre se envia solo. Sin internet
+      el turno se cierra igual y el envio se reintenta solo.
+   c. Turnos anteriores: en "Turnos sin enviar" elige los turnos (o
+      "Seleccionar todos") y pulsa "Enviar seleccionados". El ERP registra
+      cada turno una sola vez: reenviar no duplica ventas y no se emiten
+      boletas. Si el cierre diario de ese dia ya estaba cerrado en el ERP, el
+      turno queda registrado y el ERP avisa a administracion.
+   d. Estado: "Cajas y turnos" muestra "ERP: activo" y una marca por turno
+      (ERP con check = enviado, flecha = pendiente, alerta = revisar).
+
+   Mensajes de la prueba de conexion:
+     "No se encontro la direccion" / "No se pudo conectar": revisa internet.
+     "El ERP no reconoce esta llave": fue revocada o se copio mal; crea otra.
+     "La llave no tiene el permiso ...": crea una llave con ese permiso.
+     "certificado": revisa la fecha y hora del computador.
+
+5. CARTA DEL ERP (opcional, despues del paso 4)
+   - Solo cuando los precios de Concon esten completos en la Carta del ERP.
+   - Conexion ERP > "Ver la carta del ERP": compara cuantos productos con
+     precio tiene el ERP y cuantos tiene hoy el POS.
+   - "Activar carta del ERP": antes de cambiar nada, el POS guarda una copia
+     de sus productos (formato "Cargar maestro") en
+     %LOCALAPPDATA%\LaLaderaPOS\datos\erp\. Las cuentas abiertas y las
+     ventas registradas no cambian de precio.
+   - "Desactivar carta del ERP" conserva los productos y devuelve la edicion
+     a la caja.
+
+6. VOLVER A v7.4.3 (si hiciera falta)
+   - Cierra la ventana negra y Edge del POS.
+   - Doble clic en iniciar-caja-windows.cmd de la carpeta de v7.4.3.
+   - Usa los mismos datos de %LOCALAPPDATA%\LaLaderaPOS: lo vendido con
+     v7.5.0 se conserva. v7.4.3 no envia turnos al ERP.
+
+7. QUE NO HACE ESTA ACTUALIZACION
+   - No borra ni reimporta datos, no reemite boletas, no cambia la emision
+     de boletas ni las credenciales de eFactura.
+   - No se conecta al ERP hasta que alguien guarde la llave, pruebe y active
+     la conexion en "Conexion ERP".
+   - La llave del ERP se guarda solo en este computador
+     (%LOCALAPPDATA%\LaLaderaPOS\credenciales-erp.json). No llega al
+     navegador, a los respaldos ni a los registros.

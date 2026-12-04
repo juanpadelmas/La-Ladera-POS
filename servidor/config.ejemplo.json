@@ -1,0 +1,29 @@
+{
+  "puerto": 8765,
+  "origenCaja": "http://localhost:8765",
+  "puesto": "CAJA-1",
+  "equipo": null,
+  "emision": {
+    "activa": false,
+    "activadaDesde": null,
+    "ventanaHoras": 6
+  },
+  "ambiente": "simulado",
+  "emisor": {
+    "rut": "",
+    "local": ""
+  },
+  "proveedor": {
+    "urlBase": "",
+    "credenciales": "privado/credenciales.json",
+    "timeoutMs": 25000,
+    "formatoPdf": "continuo",
+    "textoReferencia": true
+  },
+  "mediosOtroCanal": [],
+  "datos": "datos",
+  "navegador": {
+    "impresionDirecta": true,
+    "perfil": "datos/navegador-caja"
+  }
+}

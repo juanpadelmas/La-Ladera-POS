@@ -1,0 +1,97 @@
+LA LADERA POS v7.5.0 CON BOLETAS 39 Y ERP - INSTALACION EN LA CAJA WINDOWS
+===========================================================================
+
+Ya tienes v7.4.3 instalada? Lee ACTUALIZAR-A-v7.5.0.txt: se instala en otra
+carpeta y conserva todos los datos, sin restaurar nada.
+
+La configuracion, el registro de boletas y el perfil del navegador de la caja
+se guardan en  %LOCALAPPDATA%\LaLaderaPOS  (no en esta carpeta). Asi se
+conservan cuando instalas una version nueva del programa.
+
+1. ANTES DE CAMBIAR
+   - En el POS actual descarga "Guardar respaldo completo" y "Exportar
+     reporte", al cierre de un turno y sin mesas abiertas.
+   - Cierra las pestanas del POS, Cocina, Bar y Caja y la ventana del servidor
+     anterior. El puerto 8765 debe quedar libre.
+
+2. DESCOMPRIMIR
+   - Clic derecho en el ZIP > Propiedades > marca "Desbloquear" > Aceptar.
+   - Extrae la carpeta completa, por ejemplo en C:\LaLadera\.
+   - Trae Node.js incluido (runtime\node.exe): no hay que instalar nada.
+
+3. PRIMER INICIO (boletas apagadas)
+   - Doble clic en iniciar-caja-windows.cmd. Se abre una ventana negra (el
+     servidor; dejala abierta durante el servicio) y Edge con el perfil propio
+     de la caja, que imprime directo sin dialogo.
+   - Los datos (mesas, cobros, caja) ahora se guardan en el servidor de la caja,
+     no en el navegador. La primera vez estan vacios: usa "Restaurar respaldo"
+     con el archivo del paso 1 (una sola vez). Desde entonces abre el POS solo
+     con este iniciador. Si arriba del POS aparece "Esta ventana no es la de
+     la caja", usa su boton "Abrir la caja con impresion directa" y cierra la
+     otra ventana.
+   - Sin activar boletas, el POS funciona igual que la version anterior.
+
+4. IMPRESORA JP80H (80 mm, USB)
+   - Marca la JP80H como impresora predeterminada de Windows, con rollo de
+     80 mm y corte automatico al terminar.
+   - Una sola vez: cierra Edge, inicia con
+         iniciar-caja-windows.cmd -SinImpresionDirecta
+     abre docs\muestra-boleta-80mm.pdf en esa ventana e imprime a la JP80H sin
+     margenes y a escala 100 %. La regla debe medir 50 mm. Cierra Edge y vuelve
+     a iniciar normal (doble clic).
+
+5. ACTIVAR LAS BOLETAS (asistente)
+   - Doble clic en configurar-boletas.cmd y responde:
+       Ambiente ............. 1  (eFactura pruebas)
+       RUT de la empresa .... ej. 78303915-K
+       Codigo del local ..... ej. concon
+       Nombre de esta caja .. ENTER deja CAJA-1
+       Usuario y contrasena de eFactura (la contrasena se ve como ****)
+   - El asistente prueba la conexion con eFactura. Si funciona, pregunta
+     "Activar la emision de boletas ahora?": responde  s
+   - Cierra la ventana negra del POS y vuelve a abrir iniciar-caja-windows.cmd.
+     La franja verde debe decir "Boletas 39 activas - eFactura pruebas".
+   - Para APAGAR las boletas: abre una ventana de comandos en esta carpeta y
+     escribe  caja-emision.cmd desactivar  (o vuelve a ejecutar el asistente
+     y responde n). Luego reinicia el POS.
+
+6. USO DIARIO
+   - Registra el cobro. En la cuenta aparece el boton verde
+     "Emitir e imprimir boleta": pulsalo para emitir e imprimir.
+   - "Boletas" (arriba) muestra pendientes, incidencias y reimpresiones.
+
+7. TELEFONOS DE GARZONES POR WIFI (opcional)
+   - El computador de la caja y los telefonos deben estar en el mismo WiFi.
+     Usa una red solo para el personal, no la de clientes.
+   - Doble clic en configurar-wifi.cmd y responde  s . Cierra la ventana negra
+     y vuelve a abrir iniciar-caja-windows.cmd. Si Windows pregunta si Node.js
+     puede usar la red, marca "Redes privadas" y pulsa Permitir.
+   - En el POS: "Resumen y herramientas" > "Telefonos" > "Generar codigo".
+     Aparece la direccion (ej. http://192.168.1.20:8765) y un codigo de 6
+     digitos que vale 10 minutos y sirve para un telefono.
+   - En el telefono abre esa direccion, escribe el codigo y el nombre del
+     garzon. Desde ahi toma pedidos; ve las mismas mesas que la caja en vivo.
+   - Los telefonos no cobran ni emiten boletas: eso se hace en la caja.
+   - Para quitar un telefono: "Telefonos" > "Quitar acceso".
+   - Recomendado: en el router, reserva la IP de la caja (DHCP fijo) para que
+     la direccion no cambie.
+
+8. ACTUALIZAR A UNA VERSION NUEVA
+   - Cierra la ventana negra y Edge del POS.
+   - Desbloquea y extrae el ZIP nuevo (puede ser otra carpeta).
+   - Doble clic en iniciar-caja-windows.cmd de la carpeta nueva. Usa la misma
+     configuracion, boletas, datos y telefonos de %LOCALAPPDATA%\LaLaderaPOS: no hay que
+     volver a activar ni restaurar nada. Detalle paso a paso en
+     ACTUALIZAR-A-v7.5.0.txt.
+
+9. CONEXION CON EL ERP (apagada al instalar)
+   - Menu del POS > "Conexion ERP": direccion https://erp.laladera.cl, llave
+     de este computador (se crea en el ERP, Administracion > Llaves del POS
+     local), "Probar conexion" y "Activar envio automatico".
+   - Cada turno cerrado se envia solo; sin internet se reintenta solo. Los
+     turnos anteriores se envian desde "Turnos sin enviar".
+   - La llave queda solo en este computador, en %LOCALAPPDATA%\LaLaderaPOS.
+   - Activar la conexion con el ERP real requiere la autorizacion del dueno.
+
+No compartas la carpeta %LOCALAPPDATA%\LaLaderaPOS: contiene la contrasena de
+eFactura, el registro tributario local y los datos del POS.

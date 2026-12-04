@@ -1,0 +1,97 @@
+LA LADERA CONCON - POS v7.5.1 - BOLETAS REALES I2D
+===================================================
+Actualizacion preparada desde el ZIP v7.5.0_erp del 02-12-2026.
+No incluye contrasenas, archivos de datos ni una configuracion activa.
+No realiza emisiones al instalarse. El cambio a produccion se hace en caja.
+
+1. ANTES DE ACTUALIZAR
+   - Termina todas las cuentas, revisa el panel Boletas y cierra el turno.
+   - No cambies de ambiente con cuentas abiertas, abonos pendientes ni
+     incidencias fiscales sin revisar. El asistente comprueba mesas/turno
+     abiertos en los datos del servidor cuando existen.
+   - Menu > Guardar respaldo completo y Exportar reporte.
+   - Cierra Edge/Chrome del POS, Cocina, Bar, Caja y la ventana negra.
+   - Copia %LOCALAPPDATA%\LaLaderaPOS a un lugar seguro. Contiene datos,
+     credenciales privadas, llave ERP y perfil de navegador. No compartir.
+   - Copia tambien la carpeta del programa v7.5.0 (por si hay que recuperar
+     archivos). Si existe una carpeta privado o datos dentro de ella, no
+     la borres ni la sustituyas. El parche se instala sobre ESA carpeta.
+
+2. INSTALAR EL PARCHE (RECOMENDADO)
+   - Clic derecho al ZIP > Propiedades > Desbloquear (si aparece).
+   - Extrae el ZIP de actualizacion a una carpeta temporal.
+   - Copia TODOS sus archivos y carpetas a la carpeta actual del POS,
+     aquella donde existe iniciar-caja-windows.cmd. Acepta combinar
+     las carpetas app, servidor, docs y reemplazar los archivos.
+   - No copies los archivos dentro de una nueva subcarpeta del POS.
+   - No borres ni reemplaces runtime, datos, privado ni el perfil de Edge.
+   - Si usas el ZIP COMPLETO en vez del parche, conserva la carpeta previa;
+     para instalaciones no estandar con datos relativos dentro de ella,
+     usa preferentemente el parche y no cambies de carpeta.
+   - No uses Restaurar respaldo. No cambies de usuario Windows ni puerto.
+
+3. CONFIGURAR BOLETAS REALES (con POS/servidor cerrado)
+   Ejecuta configurar-boletas.cmd en la carpeta actualizada.
+     Ambiente: 3 (PRODUCCION REAL)
+     RUT empresa: 78303915-K (78.303.915-K)
+     Codigo del local: concon
+     Puesto: conserva el actual (ENTER; habitualmente CAJA-1)
+     Usuario API eFactura: 10-8
+     Contrasena: la de API produccion indicada por I2D (no la admin).
+   URL fija, seleccionada por el asistente: https://www.i2dtechnik.net
+   Se guarda en credenciales-produccion.json, fuera del navegador y
+   separado de credenciales.json (pruebas). No se incluye en el ZIP.
+   El asistente verifica el login. No crea ni firma documentos al probar.
+   Si muestra Conexion OK, confirma con s y luego escribe ACTIVAR PRODUCCION.
+   Si falla la conexion, NO abras la caja para nuevas ventas: revisa con I2D,
+   ejecuta el asistente de nuevo y verifica que la emision quede activa.
+   La activacion es desde ese momento y solo en el equipo autorizado.
+   No se migran folios ni intenciones de pruebas al libro real.
+
+4. INICIAR Y VERIFICAR
+   - Abre iniciar-caja-windows.cmd como siempre (mismo acceso directo si
+     aplicaste el parche). Debe mostrar v7.5.1 y eFactura PRODUCCION REAL.
+   - Revisa carta, impresoras, mesas, turnos, telefonos y Conexion ERP.
+     Sus ajustes no se modifican. El parche no activa ni desactiva ERP.
+   - Verifica la razon social/RUT en el portal eFactura antes de vender.
+   - Abre turno y haz la primera venta REAL con un cliente real.
+   - Registra el cobro y pulsa Emitir e imprimir boleta. Comprueba folio,
+     RUT, detalle, total sin propina y timbre en el PDF/impresion, y busca
+     el mismo documento en el portal de produccion. Comprueba estado SII
+     en el portal (un folio por si solo no prueba aceptacion del SII).
+   - Si la impresion falla, reimprime el mismo folio; no hagas otro cobro.
+   - No hagas ventas ficticias en produccion para ensayar.
+
+5. OPERACION
+   - Efectivo, debito, credito y transferencia: boleta 39 por defecto.
+     El voucher del terminal NO reemplaza un DTE en el modelo informado
+     por I2D para Concon. Otro canal solo para un DTE real ya emitido.
+   - Factura 33 sigue siendo un circuito externo: gestionarla en eFactura.
+   - Por productos y venta rapida: boleta por cobro. Montos libres/partes
+     iguales: abonos y boleta por saldo de abonos al cerrar, como v7.5.0.
+   - No se emiten boletas historicas ni se cambia el calculo de IVA.
+   - Los folios se solicitan automaticamente en eFactura segun la
+     configuracion del proveedor (umbral 2000, solicitud 10000); no en POS.
+   - Si hay error al crear/firmar, revisar Boletas y el portal. No repetir
+     el pago. HTTP 500/401/403 en escritura se consideran inciertos.
+   - No confirmar inexistencia si no se ha verificado el documento con I2D.
+   - Si se necesita nota de credito por una reversa, gestionarla en el portal.
+
+6. SI HAY UN PROBLEMA
+   - Si el login o primera emision falla, no seguir vendiendo sin DTE.
+     Usa el procedimiento de contingencia tributaria acordado con I2D.
+   - Conserva siempre los archivos del libro real y los datos actuales.
+   - No restaures una copia vieja despues de una venta real, ni vuelvas a
+     v7.5.0 con produccion activa: esa version no admite el ambiente real.
+   - No cambies a pruebas para intentar solucionar una boleta real.
+   - En caso de asistencia, envia el mensaje de error, ID/folio si lo hay
+     y hora de la venta, nunca claves o archivos de credenciales.
+
+VALIDACION DE ESTA ENTREGA
+   10/10 pruebas especificas con transporte simulado (Node 22, Linux):
+   configuracion, login sin escritura, medios de pago, idempotencia,
+   exclusiones de historicos/pruebas, HTTP incierto y conciliacion XML,
+   arranque del servidor. Se verifico la sintaxis JavaScript.
+   El ZIP original no incluye la suite completa de regresion ni Playwright.
+   No se ha ejecutado en Windows ni conectado al proveedor real desde aqui.
+   La primera venta real y el estado SII deben verificarse en la caja.

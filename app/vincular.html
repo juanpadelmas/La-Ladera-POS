@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Ladera · Vincular teléfono</title>
+<style>
+:root{--ink:#242924;--muted:#626b63;--line:#dcdfd6;--good:#2b6b43}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f5f1;color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:20px}
+main{width:min(420px,100%);background:#fff;border-radius:16px;box-shadow:0 10px 34px #19241b18;padding:26px 22px}
+.logo{width:44px;height:44px;border-radius:12px;background:#28332b;color:#fff;display:grid;place-items:center;font:700 22px Georgia,serif;margin-bottom:12px}
+h1{font-size:22px;margin:0 0 6px}p{color:var(--muted);margin:0 0 18px;font-size:15px}
+label{display:block;font-weight:750;font-size:14px;margin:14px 0 6px}
+input{width:100%;font:inherit;font-size:18px;padding:13px 14px;border:1px solid #cdd2c9;border-radius:11px;background:#fff}
+#codigo{letter-spacing:.35em;font-size:26px;text-align:center;font-variant-numeric:tabular-nums}
+button{width:100%;margin-top:20px;min-height:52px;border:0;border-radius:12px;background:var(--good);color:#fff;font:inherit;font-weight:800;font-size:17px}
+button:disabled{opacity:.6}.error{color:#a23e32;font-weight:700;min-height:1.4em;margin-top:12px}
+small{display:block;color:var(--muted);margin-top:16px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">L</div>
+  <h1>Vincular este teléfono</h1>
+  <p>Pide en la caja un código en «📱 Teléfonos». El código vale 10 minutos y sirve una sola vez.</p>
+  <form id="form" autocomplete="off">
+    <label for="codigo">Código de la caja</label>
+    <input id="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="••••••">
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" maxlength="40" required placeholder="Ej. Camila">
+    <button id="enviar" type="submit">Entrar al POS</button>
+    <div class="error" id="error" role="alert"></div>
+  </form>
+  <small>Este teléfono queda autorizado para tomar pedidos. Los cobros y las boletas se hacen en la caja.</small>
+</main>
+<script>
+(async () => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const cabecera = { 'X-Ladera-Datos': '1' };
+  try { // Ya vinculado: directo al POS.
+    const r = await fetch('/api/datos/sesion', { headers: cabecera, cache: 'no-store', credentials: 'same-origin' });
+    if (r.ok) { location.replace('/la-ladera-pos-mvp.html'); return; }
+  } catch {}
+  $('codigo').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    $('error').textContent = ''; $('enviar').disabled = true;
+    try {
+      const r = await fetch('/api/dispositivos/vincular', { method: 'POST', credentials: 'same-origin', headers: { ...cabecera, 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: $('codigo').value, nombre: $('nombre').value }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(d.error || 'No se pudo vincular.');
+      location.replace('/la-ladera-pos-mvp.html');
+    } catch (err) { $('error').textContent = err.message === 'Failed to fetch' ? 'Sin conexión con la caja. Revisa el WiFi.' : err.message; $('enviar').disabled = false; }
+  });
+  $('codigo').focus();
+})();
+</script>
+</body>
+</html>

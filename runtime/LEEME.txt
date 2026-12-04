@@ -1,0 +1,5 @@
+node.exe de esta carpeta es Node.js para Windows x64 (version y SHA-256 en
+node-version.txt), descargado de https://nodejs.org y verificado contra su
+SHASUMS256.txt oficial. iniciar-caja-windows.cmd y caja-emision.cmd lo usan
+antes que un Node.js instalado en el sistema. Para reemplazarlo desde el Mac
+de desarrollo: scripts/descargar-node.sh

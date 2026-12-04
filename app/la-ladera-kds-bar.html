@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es" data-station="bebida">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25332b"><title>La Ladera · KDS Bar</title>
+<style>
+
+  :root{--bg:#f3f4ef;--paper:#fff;--ink:#27312a;--muted:#7c857b;--line:#dfe4dc;--accent:#ab4f35;--good:#26724f;--good-wash:#eff8f1;--orange-wash:#fff2e9}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button{font:inherit;cursor:pointer}button:focus-visible,summary:focus-visible{outline:3px solid #daab88;outline-offset:2px}
+  .app{max-width:1600px;margin:auto;padding:24px 24px 65px}.header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px;border-bottom:1px solid var(--line);padding-bottom:20px}.brand{display:flex;align-items:center;gap:13px}.logo{background:var(--ink);color:#fff1e8;border-radius:14px;height:49px;width:49px;font:700 25px Georgia,serif;display:grid;place-items:center}.eyebrow{font-size:11px;letter-spacing:.12em;font-weight:850;color:var(--muted)}h1{font-size:29px;margin:0;line-height:1.1;letter-spacing:-.035em}.sub{font-size:13px;color:var(--muted);margin-top:4px}.right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 17px}.stat strong{display:block;font-size:22px;line-height:1.2}.stat span{color:var(--muted);font-size:11px}.link{color:var(--ink);text-decoration:none;font-weight:800;font-size:13px;background:white;border:1px solid var(--line);padding:11px 14px;border-radius:11px}.link:hover{background:#f0f2ee}.warn{margin:18px 0;padding:12px 14px;background:#fff0e8;border:1px solid #e9c9b7;border-radius:10px;color:#863e25;font-size:14px}.warn[hidden]{display:none}
+  .section-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:23px 0 14px}.section-title h2{font-size:16px;margin:0}.section-title small{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:15px;align-items:start}.ticket{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 8px 23px #25332b0a}.ticket.old{border-color:#e4bc97}.ticket.very-old{border-color:#d57c64}.ticket-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:17px 17px 13px;border-bottom:1px solid var(--line)}.table{font-size:23px;font-weight:850;letter-spacing:-.035em;overflow-wrap:anywhere}.client{font-size:13px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.ticket-time{text-align:right;flex-shrink:0}.timer{font-size:21px;font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}.ticket.old .timer{color:#aa6a17}.ticket.very-old .timer{color:#bd4a35}.created{font-size:11px;color:var(--muted)}.ticket-body{padding:4px 17px 16px}.category{border-bottom:1px solid #eef0eb;padding:5px 0}.category:last-of-type{border-bottom:0}.category summary{padding:10px 0;font-size:13px;text-transform:uppercase;letter-spacing:.08em;font-weight:900;cursor:pointer;display:flex;justify-content:space-between;align-items:center;list-style:none}.category summary::-webkit-details-marker{display:none}.category summary .chevron{font-size:15px;color:#8e968d}.category[open] summary .chevron{transform:rotate(180deg)}.cat-count{font-size:11px;color:var(--muted);letter-spacing:0;margin-left:4px;font-weight:600}.item{display:flex;gap:12px;font-size:16px;padding:8px 0 9px;align-items:flex-start}.qty{display:inline-grid;place-items:center;min-width:31px;height:30px;border-radius:9px;background:var(--orange-wash);color:#994b31;font-size:14px;font-weight:900}.item-name{font-weight:700;flex:1;overflow-wrap:anywhere}.no-items{font-size:12px;color:#a4a9a1;padding:7px 0 12px}.ready{border:0;width:100%;border-radius:11px;background:var(--good);color:#fff;font-weight:900;font-size:15px;min-height:51px;margin-top:14px}.ready:hover{background:#205c41}.ready-list{display:grid;gap:8px}.ready-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:white;border:1px solid var(--line);border-radius:11px;padding:13px 15px}.ready-row strong{font-size:14px}.ready-row small{font-size:12px;color:var(--muted);display:block}.restore{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:12px;font-weight:800;white-space:nowrap}.restore:hover{background:#f3f4f1}.empty{padding:55px 25px;background:#fff;border:1px dashed #d4dcd3;border-radius:17px;text-align:center;color:var(--muted)}.empty .icon{font-size:40px;margin-bottom:8px}.empty strong{display:block;color:var(--ink);font-size:18px}
+  @media(max-width:720px){.app{padding:14px}.header{align-items:flex-start}h1{font-size:23px}.stat{flex:1}.grid{gap:11px}.ticket-head{padding:15px}.ticket-body{padding:3px 15px 15px}}
+
+  /* v3 - More compact tickets while keeping iPad-friendly touch targets */
+  .app{max-width:1680px;padding:18px 18px 45px}
+  .header{padding-bottom:14px}.logo{height:43px;width:43px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:11px}
+  .ticket{border-radius:13px;box-shadow:0 4px 13px #25332b09}
+  .ticket-head{padding:11px 12px 9px;gap:8px}.table{font-size:19px}.client{font-size:12px;margin-top:1px}.timer{font-size:19px}.created{font-size:10px}
+  .ticket-body{padding:3px 11px 11px}.category{padding:2px 0}.category summary{padding:7px 0;font-size:11px;letter-spacing:.07em}
+  .item-line{display:flex;align-items:center;gap:4px;border-radius:8px;margin:2px 0}
+  .item-tap{flex:1;min-width:0;display:flex;align-items:center;text-align:left;gap:8px;border:1px solid #edf0ea;border-radius:8px;background:#fafbf8;color:var(--ink);min-height:42px;padding:5px 7px;touch-action:manipulation}
+  .item-tap:hover{background:#f4f7f1}.item-tap:active{background:#e6f1e8}
+  .item-check{display:grid;place-items:center;flex-shrink:0;width:23px;height:23px;border:1px solid #ccd7c8;border-radius:6px;color:#90a18e;font-size:13px;font-weight:900;background:#fff}
+  .item-tap .item-name{flex:1;min-width:0;font-size:13px;font-weight:720;line-height:1.23;overflow-wrap:anywhere}
+  .item-count{flex-shrink:0;font-size:11px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+  .item-line.checked .item-tap{background:#eef7ef;color:#667c69;border-color:#d4ead8}
+  .item-line.checked .item-check{background:var(--good);border-color:var(--good);color:white}
+  .item-line.checked .item-name{text-decoration:line-through;text-decoration-thickness:2px;color:#799180}
+  .undo-item{height:42px;min-width:32px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#576e5b;font-size:17px;touch-action:manipulation}
+  .undo-item:hover{background:#f4f8f5}.ticket-progress{padding:7px 3px 0;color:var(--muted);font-size:11px;font-weight:800}
+  .ticket-progress.complete{color:var(--good)}.ready-help{padding:3px 3px 0;font-size:10px;color:#9ca59a}
+  .ready{min-height:43px;margin-top:8px;font-size:13px;border-radius:9px;touch-action:manipulation}
+  .section-title{margin:18px 0 10px}.ready-row{padding:10px 13px}
+  @media(max-width:720px){.app{padding:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}.ticket-head{padding:11px 12px}.ticket-body{padding:3px 11px 11px}}
+
+  /* v4 - Quantity and rush priority */
+  .item-note{padding:5px 9px 7px 34px;margin:-1px 0 4px;color:#385d73;background:#edf5f8;border:1px solid #dbe9f0;border-top:0;border-radius:0 0 8px 8px;font-size:12px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+  .item-note b{font-weight:900}
+  .item-tap .item-qty{font-weight:950;color:#9b4c32;white-space:nowrap}
+  .ticket.priority-high{border:2px solid #c84939;background:#fffaf8;box-shadow:0 6px 18px #c849391c}
+  .ticket.priority-high .ticket-head{background:#fff0ec}
+  .priority-alert{display:inline-flex;padding:3px 7px;border-radius:6px;background:#ad352b;color:#fff;font-size:10px;font-weight:900;letter-spacing:.04em;margin-bottom:5px}
+  .ticket.priority-high.old,.ticket.priority-high.very-old{border-color:#b63529}
+
+  
+
+/* v5: one station per screen; all its products visible */
+.station-heading{font-size:11px;text-transform:uppercase;font-weight:900;letter-spacing:.08em;color:#7e877d;padding:11px 1px 7px;display:flex;gap:7px;align-items:center}
+.station-heading small{color:#6b746a;font-size:11px;font-weight:750;letter-spacing:0}
+.ticket-body{padding-top:0!important}
+.kds-switch{display:inline-flex;gap:5px;align-items:center;padding:9px 11px;border:1px solid var(--line);background:#fff;border-radius:10px;text-decoration:none;color:var(--ink);font-size:12px;font-weight:800}
+.kds-switch:hover{background:#edf3ee}
+.kds-bar .logo{background:#405d66}
+.kds-bar .item-tap .item-qty{color:#356d7b}
+.kds-propio .logo{background:#8c4a26}
+.kds-propio .item-tap .item-qty{color:#8c4a26}
+
+
+/* v7: tarjeta mínima — mesa, cliente, líneas y comentarios. Sin prioridades ni subtítulos. */
+.ticket{border-color:#dfe5dc;background:#fff}
+.ticket-head{padding:13px 14px 10px;border-bottom:0}
+.ticket-head .table{font-size:25px;line-height:1.1;letter-spacing:-.04em}
+.ticket-head .client{font-size:12px;margin-top:4px}
+.ticket-body{padding:2px 12px 13px!important}
+.item-line{margin:4px 0}
+.item-note{margin:0 0 6px;padding:6px 8px 7px 12px;border:0;border-left:2px solid #7ba8b6;border-radius:5px;background:#eff5f8}
+.item-note b{display:none}
+.ready{min-height:40px;margin-top:8px}
+.ticket-progress,.station-heading,.ready-help,.ticket-time,.priority-alert{display:none!important}
+
+.kds-tabs{display:flex;gap:5px;background:#e9ece7;padding:4px;border-radius:10px;width:max-content;margin:18px 0 14px}.kds-tabs button{border:0;background:transparent;padding:10px 17px;border-radius:7px;font-weight:800;color:#555;cursor:pointer}.kds-tabs button[aria-selected=true]{background:white;color:#222;box-shadow:0 1px 4px #0002}.grid[hidden]{display:none!important}.ticket[data-age=green] .ticket-head{background:#ccebd3;color:#195a31}.ticket[data-age=yellow] .ticket-head{background:#ffe5a0;color:#715000}.ticket[data-age=red] .ticket-head{background:#b83232;color:white}.ticket[data-age=red] .client{color:white}.age{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;margin-left:9px;letter-spacing:0}.cancelled-line{display:flex;justify-content:space-between;gap:7px;color:#ad2020;background:#fff0f0;padding:7px 5px;margin:3px 0;font-size:14px;font-weight:750;border-radius:5px}.cancelled-line span{font-size:11px;text-transform:uppercase;align-self:center}.ticket-body .restore{margin-top:8px;width:100%}
+.ticket-head>.age{margin-left:auto;flex-shrink:0;text-align:right;white-space:nowrap;align-self:flex-start;font-size:19px}
+/* v7.4.1: pantalla de preparación legible y operable en móvil. */
+@media(max-width:620px){
+ .app{padding:13px 12px max(35px,env(safe-area-inset-bottom))}
+ .header{display:flex;flex-direction:column;align-items:stretch;gap:13px;padding-bottom:13px}
+ .brand{gap:10px}
+ .logo{flex-shrink:0}
+ .eyebrow{letter-spacing:.07em}
+ h1{font-size:23px}
+ .sub{font-size:12px}
+ .right{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ .stat{padding:8px 12px;min-width:0}
+ .stat strong{font-size:20px}
+ .right>a{display:grid;place-items:center;text-align:center;min-width:0;min-height:44px;
+   white-space:normal;font-size:12px;padding:8px 10px;line-height:1.25}
+ .kds-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;
+   width:100%;margin:14px 0}
+ .kds-tabs button{min-height:44px;white-space:normal;line-height:1.25;padding:9px 8px;font-size:13px}
+ .grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .ticket-head{padding:13px 13px 10px;gap:8px}
+ .ticket-head .table{font-size:25px}
+ .ticket-head>.age{font-size:20px}
+ .ticket-body{padding:2px 13px 13px!important}
+ .item-tap{min-height:48px;padding:8px 10px}
+ .item-tap .item-name{font-size:15px}
+ .item-check{width:26px;height:26px}
+ .undo-item{min-width:44px;min-height:48px}
+ .ready,.restore{min-height:48px}
+ .ticket-ref{display:block;font-size:11px;margin-bottom:8px;overflow-wrap:anywhere}
+ .empty{padding:33px 18px}
+}
+@media(max-width:360px){.app{padding-left:10px;padding-right:10px}.ticket-head>.age{font-size:18px}}
+</style>
+</head>
+<body class="kds-bar"><div class="app"><header class="header"><div class="brand"><div class="logo">L</div><div><div class="eyebrow">LA LADERA · MARCHA BLANCA</div><h1>Pantalla de bar</h1><div class="sub">Pedidos de barra en vivo</div></div></div><div class="right"><div class="stat"><strong id="pending-count">0</strong><span>Por preparar</span></div><div class="stat"><strong id="ready-count">0</strong><span>Listas</span></div><a class="kds-switch" href="la-ladera-kds-mvp.html">Ir a Cocina ↗</a><a class="link" href="la-ladera-pos-mvp.html" target="_blank">Abrir POS ↗</a></div></header>
+<div id="kds-no-existe" class="warn" role="status" hidden></div><div id="file-warning" class="warn" hidden>Este KDS solo se sincroniza con el POS si ambos se abren desde <b>http://localhost:8765</b>. Inicia el sistema con <b>iniciar-pos.command</b>.</div><div id="storage-warning" class="warn" hidden>No se puede leer el almacenamiento. Activa las cookies/datos de sitio de este navegador.</div>
+<nav class="kds-tabs" aria-label="Estado de pedidos"><button type="button" data-tab="pending" aria-selected="true">En preparación</button><button type="button" data-tab="ready" aria-selected="false">Pedidos listos</button></nav><section class="grid" id="tickets" aria-live="polite"></section><section class="grid" id="ready-tickets" hidden></section></div>
+<script src="almacenamiento.js"></script>
+<script src="estaciones.js"></script>
+<script src="estacion.js"></script>
+</body></html>

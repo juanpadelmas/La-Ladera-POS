@@ -1,0 +1,5 @@
+runtime/node.exe
+node_modules/
+datos/
+privado/
+*.zip

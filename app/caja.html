@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#29332c">
+<title>La Ladera · Cajas y turnos</title>
+<style>
+:root{--bg:#f6f5f1;--paper:#fff;--ink:#263129;--muted:#717a72;--line:#e2e6df;--orange:#a95035;--green:#24714d;--blue:#456679}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}a{color:inherit;text-decoration:none}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #dfb08c;outline-offset:2px}
+.wrap{max-width:1310px;margin:0 auto;padding:26px 23px 55px}.head{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:12px}.logo{display:grid;place-items:center;width:46px;height:46px;background:#29342c;color:#fff;border-radius:13px;font:700 24px Georgia,serif}.eyebrow{font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:850}.head h1{font-size:25px;line-height:1.15;margin:1px 0 0}.head-actions{display:flex;gap:8px;flex-wrap:wrap}.btn{min-height:39px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:9px 13px;font-size:12px;font-weight:800}.btn:hover{background:#f3f5f1}.btn.primary{background:var(--orange);border-color:var(--orange);color:#fff}.btn.primary:hover{background:#943d29}.btn.green{background:var(--green);color:#fff;border-color:var(--green)}.btn.green:hover{background:#1d5b3e}.btn.ghost-danger{color:#a34538;border-color:#ebcbc4}.btn.small{min-height:30px;padding:6px 9px}.shell{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr);gap:17px;margin-top:20px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:0 6px 20px #14241707;min-width:0}.left{padding:15px;align-self:start;position:sticky;top:12px}.left h2{margin:0 0 10px;font-size:17px}.left label{font-size:11px;font-weight:800;color:var(--muted)}.left input{width:100%;margin:5px 0 14px}.session-list{display:grid;gap:7px;max-height:60vh;overflow:auto}.session{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:left;background:#fff;color:var(--ink);display:grid;gap:3px;width:100%}.session:hover{border-color:#b4cabb}.session.active{border-color:#90ba9e;background:#eff6f0}.session strong{font-size:12px}.session small{color:var(--muted);font-size:11px}.status{display:inline-block;border-radius:30px;padding:3px 8px;background:#edf5ef;color:#24714d;font-size:11px;font-weight:850}.status.closed{background:#edf0ef;color:#65746b}.main{padding:23px}.main h2{font-size:23px;margin:0;letter-spacing:-.025em}.muted{color:var(--muted)}.lead{margin:5px 0 16px}.notice{background:#f0f6f4;border:1px solid #dae8e2;padding:11px 13px;border-radius:10px;font-size:12px;color:#456b5b;margin:12px 0}.notice.warn{background:#fff8ed;border-color:#f0dfc4;color:#8b632e}.notice.red{background:#fff1ed;border-color:#e9c7ba;color:#964b3a}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:grid;gap:6px}.field label{font-weight:800;font-size:12px;color:#5a665c}.field input,.field select,.field textarea,input[type=date]{width:100%;min-height:40px;border:1px solid #d7ded5;border-radius:9px;background:#fff;padding:9px 11px;color:var(--ink)}.field textarea{min-height:70px;resize:vertical}.form-actions{display:flex;gap:8px;align-items:center;margin-top:15px;flex-wrap:wrap}.dash-top{display:flex;align-items:start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}.tiny{font-size:11px;color:var(--muted)}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}.kpi{background:#fafbf8;border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}.kpi span{display:block;font-size:11px;color:var(--muted);font-weight:750}.kpi strong{font-size:21px;letter-spacing:-.035em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.kpi.positive{background:#f0f8f2}.kpi.difference{background:#fff4ed}.section{border-top:1px solid var(--line);margin-top:22px;padding-top:19px}.section h3{margin:0 0 10px;font-size:16px}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.card{border:1px solid var(--line);padding:14px;border-radius:11px;min-width:0}.card h4{margin:0 0 10px;font-size:13px}.mini-stats{display:grid;gap:7px}.stat{display:flex;justify-content:space-between;gap:10px;font-size:12px;align-items:baseline}.stat b{font-variant-numeric:tabular-nums}.stat.sum{border-top:1px solid var(--line);padding-top:8px;margin-top:3px;font-weight:800}.table-wrap{overflow:auto;width:100%;border:1px solid var(--line);border-radius:9px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:10px 11px;border-bottom:1px solid #edf0ea;text-align:left;vertical-align:top}th{background:#f7f8f5;color:#68736a;font-weight:850;white-space:nowrap}td.num,th.num{text-align:right;white-space:nowrap}tr:last-child td{border-bottom:0}.empty{text-align:center;color:var(--muted);padding:20px;font-size:12px}.panel-actions{display:flex;gap:8px;flex-wrap:wrap}.summary-actions{display:flex;gap:8px;flex-wrap:wrap}.cash-progress{height:6px;background:#f0f1ed;border-radius:4px;overflow:hidden;margin-top:6px}.cash-progress span{display:block;background:#6e9e80;height:100%}.pill{padding:4px 9px;background:#eef1ef;border-radius:30px;color:#59675e;font-size:11px;font-weight:800}.columns-small{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,.9fr);gap:12px}.divider{height:1px;background:var(--line);margin:12px 0}.field small{color:var(--muted)}.hint{font-size:11px;color:var(--muted)}.error{color:#ad422e;font-size:12px;margin-top:7px;min-height:1em}.filter-row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}.filter-row label{font-size:12px;font-weight:800;color:var(--muted)}.history-note{margin:10px 0}.report-group{display:flex;gap:7px;flex-wrap:wrap}.report-group .btn{font-size:11px;min-height:35px}.badge{font-weight:800;background:#edf1ee;border-radius:6px;padding:2px 5px;font-size:11px}details{border:1px solid var(--line);border-radius:9px;padding:0;margin-top:12px}details summary{padding:11px 13px;font-weight:800;cursor:pointer;font-size:13px}details>div{padding:0 12px 12px}@media(max-width:990px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.columns-small{grid-template-columns:1fr}}
+@media(max-width:750px){.wrap{padding:14px 11px 38px}.shell{grid-template-columns:1fr}.left{position:static}.session-list{display:flex;overflow-x:auto;max-height:none}.session{min-width:165px}.main{padding:15px}.fields{grid-template-columns:1fr}.head h1{font-size:22px}.kpi strong{font-size:18px}.kpis{gap:6px}}
+@media print{.wrap{max-width:none;padding:0}.head-actions,.left,.form-actions,.report-group,.summary-actions,button,.notice.warn{display:none!important}.shell{display:block}.panel{box-shadow:none;border:0}.main{padding:0}.section{break-inside:avoid}body{background:#fff}}
+
+/* v7.4.1: navegación y cobros táctiles en pantallas pequeñas. */
+@media(max-width:620px){
+ .wrap{padding:13px 11px max(36px,env(safe-area-inset-bottom))}
+ .head{align-items:stretch;gap:12px}
+ .head h1{font-size:22px}
+ .head-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .head-actions>.btn:first-child{grid-column:1/-1}
+ .head-actions>.btn{min-height:44px;text-align:center;display:grid;place-items:center;white-space:normal}
+ .shell{gap:12px;margin-top:13px}
+ .left{padding:13px}
+ .session-list{scrollbar-width:thin;gap:8px}
+ .session{min-width:160px;min-height:62px}
+ .main{padding:15px 12px}
+ .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .kpi{padding:9px}
+ .kpi strong{font-size:18px;line-height:1.2}
+ .fields,.two,.columns-small{grid-template-columns:minmax(0,1fr)}
+ .field input,.field select,.field textarea{font-size:16px;min-height:44px}
+ .btn{min-height:44px}
+ .table-wrap{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+ .panel-actions,.summary-actions,.form-actions{gap:7px}
+ .notice{line-height:1.4}
+}
+</style>
+<style>
+/* Cajas y turnos */
+.session.resumen{background:#f7f8f5;margin-bottom:12px}
+.session .row{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.session .row .erp-marca{margin-left:auto}.session .row .status+.erp-marca{margin-left:0}
+#erp-banda{margin:0 0 12px}#erp-banda .erp-link{font-weight:800;text-decoration:underline}
+.status.warn{background:#fff3e2;color:#8b5a1f}
+.turno-abrir{border:1px solid #f0dfc4;background:#fffaf2;border-radius:13px;padding:16px;margin-bottom:18px}
+.turno-abrir h2{font-size:20px!important}
+.caja-card{margin-top:12px}
+.caja-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.caja-head h3{margin:0;font-size:15px}
+.caja-card .two{margin-top:10px}
+.caja-forms{margin-top:12px}
+.dif-ok{color:var(--green)}.dif-mal{color:var(--orange)}
+.lista-mesas{margin:6px 0 0;padding-left:18px}
+.kpis.seis{grid-template-columns:repeat(6,minmax(0,1fr))}
+.pdf-aviso{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.pdf-aviso .btn{min-height:34px;padding:5px 12px}
+.pdf-dialog{width:min(1080px,96vw);height:min(92vh,1200px);max-width:none;max-height:none;padding:0;border:0;border-radius:14px;box-shadow:0 24px 70px #19241b40;overflow:hidden}
+.pdf-dialog[open]{display:flex;flex-direction:column}.pdf-dialog::backdrop{background:#19241b66}
+.pdf-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line);background:#fbfbf8}
+.pdf-head strong{display:block;font-size:15px}.pdf-head small{display:block;color:var(--muted);font-size:12px;word-break:break-all}
+.pdf-acciones{display:flex;gap:8px;flex-wrap:wrap}.pdf-acciones .btn{display:inline-grid;place-items:center}
+.pdf-dialog iframe{flex:1;width:100%;border:0;background:#525659}
+@media(max-width:1100px){.kpis.seis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.kpis.seis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body><div class="wrap">
+<header class="head"><div class="brand"><div class="logo">L</div><div><div class="eyebrow">LA LADERA · POS</div><h1>Cajas y turnos</h1></div></div><div class="head-actions"><a class="btn" href="la-ladera-pos-mvp.html">← Volver al POS</a><a class="btn" href="reportes.html" id="ir-reportes">▥ Reportes de venta</a><a class="btn" href="conexion-erp.html" id="ir-erp">⇄ Conexión ERP</a><button class="btn" id="reload" type="button">↻ Actualizar</button><button class="btn" id="print" type="button">▤ Imprimir</button></div></header>
+<div class="shell"><aside class="panel left"><h2>Turnos</h2><div id="erp-banda" class="notice" role="status" hidden></div><button type="button" class="session resumen" id="ver-resumen"><strong>▤ Resumen por turno</strong><small>Ventas, propinas y cuadraturas de todos los turnos</small></button><label for="filter-date">Filtrar por fecha comercial</label><input id="filter-date" type="date"><div class="form-actions" style="margin:0 0 12px"><button class="btn small" id="today-filter" type="button">Hoy</button><button class="btn small" id="all-filter" type="button">Todos</button></div><div class="session-list" id="sessions"></div><div class="divider"></div><p class="hint" id="unassigned"></p></aside>
+<main class="panel main"><div id="content"></div></main></div>
+<dialog id="pdf-dialog" class="pdf-dialog" aria-labelledby="pdf-titulo"><div class="pdf-head"><div><strong id="pdf-titulo">PDF de cierre de turno</strong><small id="pdf-ruta"></small></div><div class="pdf-acciones"><a class="btn" id="pdf-abrir" target="_blank" rel="noopener">Abrir en otra ventana ↗</a><a class="btn" id="pdf-descargar" download>↓ Descargar</a><button class="btn" type="button" id="pdf-cerrar">Cerrar</button></div></div><iframe id="pdf-marco" title="PDF de cierre de turno"></iframe></dialog>
+</div><script src="almacenamiento.js"></script>
+<script>
+// Cajas y turnos. Cada día se abre un TURNO; dentro de él se abren y cierran las CAJAS (una abierta a la vez).
+// Sin turno abierto el POS no abre mesas ni comanda; sin caja abierta no cobra. Al cerrar el turno todas sus
+// cajas deben estar cerradas; las mesas abiertas pasan al turno siguiente.
+// Aquí sólo hay reportes de dinero: cuadraturas, cierres de caja, ventas por turno y propinas.
+// La venta de productos está en «Reportes de venta» (reportes.html).
+// Al cerrar un turno se emite su PDF de cierre: el servidor de la caja lo dibuja y lo guarda en
+// <datos>/cierres (no se sobrescribe); queda disponible desde el turno cerrado.
+Ladera.start(async ()=>{'use strict';
+const CASH_KEY='laladera-pos-caja-v1',POS_KEY='laladera-pos-mvp-v2';
+const $=id=>document.getElementById(id),uid=()=>crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n||0);
+const day=iso=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).format(iso?new Date(iso):new Date());
+const dt=iso=>iso?new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)):'—';
+const read=Ladera.read;
+const getBook=()=>{const o=read(CASH_KEY,{});return {version:2,turnos:Array.isArray(o?.turnos)?o.turnos:[],sessions:Array.isArray(o?.sessions)?o.sessions:[]}};
+const getPos=()=>{const o=read(POS_KEY,{tables:[],products:[]});return {tables:Array.isArray(o?.tables)?o.tables:[],products:Array.isArray(o?.products)?o.products:[]}};
+const write=b=>Ladera.write({[CASH_KEY]:b},[POS_KEY]);
+const integer=v=>/^\d+$/.test(String(v).trim())&&Number.isSafeInteger(Number(v))?Number(v):NaN;
+const payMethods={efectivo:'Efectivo',debito:'Débito',credito:'Crédito',transferencia:'Transferencia'};
+const keys=Object.keys(payMethods);
+const sum=(rows,fn)=>rows.reduce((s,x)=>s+fn(x),0);
+const byDate=(a,b)=>String(a.openedAt).localeCompare(String(b.openedAt));
+const turnoAbierto=b=>b.turnos.find(t=>t.status==='open')||null;
+const cajaAbierta=b=>b.sessions.find(s=>s.status==='open')||null;
+const cajasDe=(b,turno)=>b.sessions.filter(s=>s.turnoId===turno.id).sort(byDate);
+const sinTurno=b=>b.sessions.filter(s=>!s.turnoId).sort(byDate);
+const nombreMesa=t=>`${t.kind==='quick'?'Venta':'Mesa'} ${t.number||''}`;
+const consumo=t=>sum(Array.isArray(t.items)?t.items:[],i=>(Number(i.qty)||0)*(Number(i.price)||0));
+const cobradoMesa=t=>sum(Array.isArray(t.payments)?t.payments:[],p=>Number(p.amount)||0);
+const mesasAbiertas=pos=>pos.tables.filter(t=>!t.paidAt&&!t.saleVoid);
+let vista='turno',selectedId=null,filterDate='';
+const estadoPdf=new Map(); // turnoId → {generando, error, carpeta}
+
+function gather(s,pos){
+ const payments=[],voids=[];
+ for(const t of pos.tables){
+  const table=nombreMesa(t);
+  for(const p of Array.isArray(t.payments)?t.payments:[])if(p.shiftId===s.id)payments.push({tableId:t.id,id:p.id||'',at:p.at||'',table,client:t.customer||'',waiter:t.openedBy||'',method:p.method||'',amount:Number(p.amount)||0,tip:Number(p.tip)||0,gross:(Number(p.amount)||0)+(Number(p.tip)||0),mode:p.mode||''});
+ }
+ payments.sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+ return {payments,voids};
+}
+function totals(s,raw){
+ const payments=raw.payments||[],moves=s.moves||[];
+ const received=Object.fromEntries(keys.map(k=>[k,sum(payments.filter(x=>x.method===k),x=>x.gross)]));
+ const base=sum(payments,x=>x.amount),tips=sum(payments,x=>x.tip),gross=base+tips;
+ const incomes=sum(moves.filter(x=>x.type==='in'),x=>x.amount),withdrawals=sum(moves.filter(x=>x.type==='out'),x=>x.amount);
+ const expected=Number(s.openingCash||0)+received.efectivo+incomes-withdrawals;
+ const counted=s.countedCash==null?null:Number(s.countedCash),difference=counted==null?null:counted-expected;
+ return {base,tips,gross,received,incomes,withdrawals,expected,counted,difference,transactions:payments.length,checks:new Set(payments.filter(x=>x.mode!=='reversal').map(x=>x.tableId||x.table)).size};
+}
+// Una caja cerrada usa la fotografía guardada al cerrarla; una abierta, los datos en vivo.
+function cajaDatos(s,pos){
+ const raw=s.status==='closed'&&s.snapshot?.data?s.snapshot.data:gather(s,pos);
+ const m=s.status==='closed'&&s.snapshot?.metrics?s.snapshot.metrics:totals(s,raw);
+ return {s,raw,m};
+}
+function agrupar(rows,clave,valor){const m=new Map();for(const r of rows){const k=clave(r);m.set(k,(m.get(k)||0)+valor(r));}return [...m.entries()].sort((a,b)=>b[1]-a[1]);}
+function turnoDatos(turno,b,pos){
+ const cajas=cajasDe(b,turno).map(s=>cajaDatos(s,pos));
+ const pagos=cajas.flatMap(c=>(c.raw.payments||[]).map(p=>({...p,caja:c.s.label}))).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+ const received=Object.fromEntries(keys.map(k=>[k,sum(cajas,c=>c.m.received[k])]));
+ const cerradasCaja=cajas.filter(c=>c.s.status==='closed');
+ const m={base:sum(cajas,c=>c.m.base),tips:sum(cajas,c=>c.m.tips),gross:sum(cajas,c=>c.m.gross),transactions:sum(cajas,c=>c.m.transactions),received,
+  incomes:sum(cajas,c=>c.m.incomes),withdrawals:sum(cajas,c=>c.m.withdrawals),diferencia:cerradasCaja.length?sum(cerradasCaja,c=>c.m.difference||0):null};
+ const fin=turno.closedAt||new Date().toISOString();
+ const cerradas=pos.tables.filter(t=>t.paidAt&&!t.saleVoid&&t.paidAt>=turno.openedAt&&t.paidAt<=fin).length;
+ const propinasGarzon=agrupar(pagos.filter(p=>p.tip),p=>p.waiter&&p.waiter!=='Caja'?p.waiter:'Sin garzón (caja)',p=>p.tip);
+ const propinasMedio=keys.map(k=>[payMethods[k],sum(pagos.filter(p=>p.method===k),p=>p.tip)]);
+ return {cajas,pagos,m,cerradas,propinasGarzon,propinasMedio};
+}
+function csv(rows){return '﻿sep=;\r\n'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n')+'\r\n'}
+function download(rows,name){const blob=new Blob([csv(rows)],{type:'text/csv;charset=utf-8;'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+const table=(cols,rows,vacio='No hay registros en este turno.')=>`<div class="table-wrap">${rows.length?`<table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<td class="${i===row.length-1?'num':''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`:`<div class="empty">${esc(vacio)}</div>`}</div>`;
+const stat=(label,value,last=false)=>`<div class="stat ${last?'sum':''}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+const numberLabel=(label,val,last)=>stat(label,money(val),last);
+const kpi=(label,value,cls='')=>`<div class="kpi ${cls}"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`;
+
+function showSidebar(b){
+ const list=b.turnos.slice().sort((x,y)=>String(y.openedAt).localeCompare(String(x.openedAt))).filter(t=>!filterDate||t.date===filterDate);
+ $('ver-resumen').classList.toggle('active',vista==='resumen');
+ $('sessions').innerHTML=list.map(t=>{const n=cajasDe(b,t).length;return `<button type="button" class="session ${vista==='turno'&&t.id===selectedId?'active':''}" data-turno="${esc(t.id)}"><span class="row"><strong>${esc(t.label||'Turno')}</strong><span class="status ${t.status==='open'?'':'closed'}">${t.status==='open'?'Abierto':'Cerrado'}</span></span><small>${esc(t.date)} · ${esc(t.openedBy||'')} · ${n} caja${n===1?'':'s'}</small></button>`}).join('')
+  +(sinTurno(b).length&&!filterDate?`<button type="button" class="session ${vista==='antiguas'?'active':''}" data-turno="__antiguas"><strong>Cajas de versiones anteriores</strong><small>${sinTurno(b).length} caja(s) sin turno</small></button>`:'')
+  ||'<div class="empty">Sin turnos en esta fecha.</div>';
+ const old=getPos().tables.flatMap(t=>(t.payments||[]).filter(p=>!p.shiftId));
+ $('unassigned').textContent=old.length?`${old.length} pago(s) anteriores sin caja, excluidos de las cuadraturas.`:'Cada cobro queda en la caja abierta al registrarlo.';
+}
+function formAbrirTurno(){
+ return `<section class="turno-abrir"><h2>Abrir turno</h2><p class="lead muted">Sin turno abierto el POS no abre mesas, no comanda y no cobra. Abre el turno al comenzar el día y luego abre una caja.</p><form id="turno-form"><div class="fields"><div class="field"><label for="turno-fecha">Fecha comercial</label><input id="turno-fecha" type="date" value="${day()}" required><small>Un turno puede terminar después de medianoche.</small></div><div class="field"><label for="turno-nombre">Nombre del turno</label><input id="turno-nombre" maxlength="65" value="Turno ${day()}" required></div><div class="field"><label for="turno-quien">Responsable</label><input id="turno-quien" maxlength="80" placeholder="Quién abre el turno" required></div></div><div class="form-actions"><button class="btn primary" type="submit">Abrir turno</button></div><p class="error" id="turno-error"></p></form></section>`;
+}
+function formAbrirCaja(b,turno){
+ const n=cajasDe(b,turno).length+1;
+ return `<section class="card caja-card"><h3>Abrir caja</h3><p class="hint">Sin una caja abierta no se puede cobrar. Se abre una caja a la vez.</p><form id="caja-form"><div class="fields"><div class="field"><label for="caja-nombre">Nombre de la caja</label><input id="caja-nombre" maxlength="65" value="Caja ${n}" required></div><div class="field"><label for="caja-quien">Cajero o cajera</label><input id="caja-quien" maxlength="80" placeholder="Nombre" required></div><div class="field"><label for="caja-fondo">Fondo inicial en efectivo (CLP)</label><input id="caja-fondo" type="number" inputmode="numeric" min="0" step="1" value="0" required></div></div><div class="form-actions"><button class="btn green" type="submit">Abrir caja</button></div><p class="error" id="caja-error"></p></form></section>`;
+}
+function cajaCard(c,editable){
+ const {s,m}=c;
+ const metodos=keys.map(k=>numberLabel(payMethods[k],m.received[k])).join('');
+ return `<section class="card caja-card" data-caja="${esc(s.id)}"><div class="caja-head"><h3>${esc(s.label)}</h3><span class="status ${s.status==='open'?'':'closed'}">${s.status==='open'?'● Abierta':'✓ Cerrada'}</span></div>
+ <p class="hint">${esc(s.operator||'')} · Apertura ${esc(dt(s.openedAt))}${s.status==='closed'?` · Cierre ${esc(dt(s.closedAt))} por ${esc(s.closedBy||'')}`:''}</p>
+ <div class="two"><div><h4>Cuadratura de efectivo</h4>${numberLabel('Fondo inicial',s.openingCash||0)}${numberLabel('Cobros en efectivo, con propina',m.received.efectivo)}${numberLabel('Ingresos a caja',m.incomes)}${numberLabel('Retiros de caja',-m.withdrawals)}${numberLabel('Efectivo esperado',m.expected,s.status!=='closed')}${s.status==='closed'?`${numberLabel('Efectivo contado',m.counted)}<div class="stat sum"><span>Diferencia</span><b class="${m.difference===0?'dif-ok':'dif-mal'}">${money(m.difference)}</b></div>`:''}</div>
+ <div><h4>Cobros por medio (con propina)</h4>${metodos}${numberLabel('Total recibido',m.gross,true)}</div></div>
+ ${s.status==='closed'?(s.closeNotes?`<div class="notice">Observaciones: ${esc(s.closeNotes)}</div>`:''):editable?`<div class="columns-small caja-forms"><section class="card"><h4>Ingreso o retiro de efectivo</h4><form id="movement-form"><div class="fields"><div class="field"><label for="move-type">Movimiento</label><select id="move-type"><option value="in">Ingreso</option><option value="out">Retiro</option></select></div><div class="field"><label for="move-amount">Monto (CLP)</label><input id="move-amount" type="number" min="1" step="1" inputmode="numeric" required></div></div><div class="field" style="margin-top:11px"><label for="move-reason">Motivo obligatorio</label><input id="move-reason" maxlength="250" placeholder="Ej. Pago de flete o reposición de sencillo" required></div><div class="form-actions"><button class="btn" type="submit">Registrar movimiento</button></div><p class="error" id="movement-error"></p></form></section><section class="card"><h4>Cerrar y cuadrar caja</h4><form id="close-form"><div class="field"><label for="cash-counted">Efectivo contado en caja (CLP)</label><input id="cash-counted" type="number" min="0" step="1" inputmode="numeric" required placeholder="0"></div><div class="field" style="margin-top:10px"><label for="cash-close-by">Responsable del cierre</label><input id="cash-close-by" maxlength="80" value="${esc(s.operator)}" required></div><div class="field" style="margin-top:10px"><label for="cash-close-notes">Observaciones (opcional)</label><textarea id="cash-close-notes" maxlength="700" placeholder="Diferencias, sobres, incidencias..."></textarea></div><div class="form-actions"><button class="btn green" type="submit">Cerrar caja y guardar cuadratura</button></div><p class="error" id="close-error"></p></form></section></div>`:''}
+ </section>`;
+}
+function vistaTurno(b,turno,pos){
+ const d=turnoDatos(turno,b,pos),abierto=turno.status==='open',caja=d.cajas.find(c=>c.s.status==='open');
+ const abiertas=mesasAbiertas(pos);
+ const recibidas=(turno.recibidas||[]);
+ const pRows=d.pagos.map(p=>[dt(p.at),p.caja,p.table,p.waiter||'—',(p.mode==='reversal'?'Reversa · ':'')+(payMethods[p.method]||p.method),money(p.amount),money(p.tip),money(p.gross)]);
+ const moves=d.cajas.flatMap(c=>(c.s.moves||[]).map(v=>[dt(v.at),c.s.label,v.type==='in'?'Ingreso':'Retiro',v.reason,(v.type==='in'?'+':'−')+money(v.amount)]));
+ return `<div class="dash-top"><div><h2>${esc(turno.label)}</h2><p class="lead muted">${esc(turno.date)} · Abierto ${esc(dt(turno.openedAt))} por ${esc(turno.openedBy||'')}${turno.closedAt?` · Cerrado ${esc(dt(turno.closedAt))} por ${esc(turno.closedBy||'')}`:''}</p></div><span class="status ${abierto?'':'closed'}">${abierto?'● Turno abierto':'✓ Turno cerrado'}</span></div>
+ ${abierto&&!caja?`<div class="notice warn">No hay una caja abierta: el POS no puede cobrar hasta abrir una.</div>`:''}
+ ${recibidas.length?`<div class="notice">Mesas recibidas del turno anterior: ${recibidas.map(x=>esc((x.kind==='quick'?'Venta ':'Mesa ')+x.number)).join(', ')}.</div>`:''}
+ <div class="kpis seis">${kpi('Ventas cobradas (consumo)',money(d.m.base),'positive')}${kpi('Propinas',money(d.m.tips))}${kpi('Total recibido',money(d.m.gross))}${kpi('Cobros',d.m.transactions)}${kpi('Mesas y ventas cerradas',d.cerradas)}${abierto?kpi('Mesas abiertas',abiertas.length,abiertas.length?'difference':''):kpi('Mesas transferidas',(turno.transferidas||[]).length)}</div>
+ <div class="two"><section class="card"><h4>Medios de pago (incluye propina)</h4>${keys.map(k=>numberLabel(payMethods[k],d.m.received[k])).join('')}${numberLabel('Total recibido',d.m.gross,true)}</section>
+ <section class="card"><h4>Propinas</h4>${d.propinasMedio.map(([k,v])=>numberLabel(k,v)).join('')}${numberLabel('Total propinas',d.m.tips,true)}<div class="divider"></div><h4>Por garzón</h4>${d.propinasGarzon.length?d.propinasGarzon.map(([k,v])=>numberLabel(k,v)).join(''):'<p class="hint">Sin propinas registradas.</p>'}</section></div>
+ <div class="section"><div class="filter-row"><h3>Cajas del turno · ${d.cajas.length}</h3>${d.m.diferencia!=null?`<span class="pill">Diferencia total de cajas cerradas: <b class="${d.m.diferencia===0?'dif-ok':'dif-mal'}">${money(d.m.diferencia)}</b></span>`:''}</div>
+ ${d.cajas.map(c=>cajaCard(c,abierto)).join('')}${abierto&&!caja?formAbrirCaja(b,turno):''}${!d.cajas.length&&!abierto?'<p class="hint">Este turno no tuvo cajas.</p>':''}</div>
+ <div class="section"><h3>Cierre del turno</h3>${abierto?`${caja?`<div class="notice red">Cierra «${esc(caja.s.label)}» antes de cerrar el turno: todas las cajas deben quedar cerradas.</div>`:''}${abiertas.length?`<div class="notice warn"><b>Hay ${abiertas.length} mesa${abiertas.length===1?'':'s'} abierta${abiertas.length===1?'':'s'}.</b> Al cerrar el turno serán transferidas al turno siguiente: ${abiertas.map(t=>esc(nombreMesa(t))+(t.cobradaAt?' (cobrada, falta boleta)':'')).join(', ')}.</div>`:''}<form id="turno-cierre-form"><div class="fields"><div class="field"><label for="turno-cierre-quien">Responsable del cierre</label><input id="turno-cierre-quien" maxlength="80" value="${esc(turno.openedBy||'')}" required></div><div class="field"><label for="turno-cierre-notas">Observaciones (opcional)</label><input id="turno-cierre-notas" maxlength="500"></div></div><div class="form-actions"><button class="btn primary" type="submit" id="turno-cerrar" ${caja?'disabled':''}>Cerrar turno</button></div><p class="error" id="turno-cierre-error"></p></form>`
+  :`<div class="notice">Turno cerrado por <b>${esc(turno.closedBy||'')}</b> el ${esc(dt(turno.closedAt))}.${turno.notes?` Observaciones: ${esc(turno.notes)}.`:''}</div>${avisoPdf(turno)}<div id="erp-envio" data-turno="${esc(turno.id)}"></div>${(turno.transferidas||[]).length?`<div class="notice warn">Mesas transferidas al turno siguiente: ${turno.transferidas.map(x=>`${esc((x.kind==='quick'?'Venta ':'Mesa ')+x.number)}${x.saldo?` (saldo ${money(x.saldo)})`:''}`).join(', ')}.</div>`:''}`}</div>
+ <div class="section"><div class="filter-row"><h3>Reportes del turno</h3><div class="report-group"><button class="btn" id="export-turno">↓ Resumen CSV</button><button class="btn" id="export-cajas">↓ Cuadraturas CSV</button><button class="btn" id="export-payments">↓ Cobros CSV</button><button class="btn" id="export-propinas">↓ Propinas CSV</button></div></div><p class="hint">Los cobros se atribuyen a la caja abierta al registrarlos. La venta por producto está en «Reportes de venta».</p></div>
+ <section class="section"><h3>Cobros del turno · ${d.m.transactions}</h3>${table(['Fecha y hora','Caja','Mesa o venta','Garzón','Medio','Consumo','Propina','Recibido'],pRows)}</section>
+ <section class="section"><h3>Movimientos de efectivo</h3>${table(['Fecha y hora','Caja','Movimiento','Motivo','Importe'],moves)}</section>`;
+}
+function vistaResumen(b,pos){
+ const filas=b.turnos.slice().sort(byDate).reverse().map(t=>{const d=turnoDatos(t,b,pos);return {t,d}});
+ const rows=filas.map(({t,d})=>[t.date,t.label,t.status==='open'?'Abierto':'Cerrado',d.cajas.length,d.m.transactions,money(d.m.base),money(d.m.tips),money(d.m.gross),d.m.diferencia==null?'—':money(d.m.diferencia)]);
+ const tot={base:sum(filas,x=>x.d.m.base),tips:sum(filas,x=>x.d.m.tips),gross:sum(filas,x=>x.d.m.gross),n:sum(filas,x=>x.d.m.transactions)};
+ return {html:`<div class="dash-top"><div><h2>Resumen por turno</h2><p class="lead muted">Ventas cobradas, propinas y cuadraturas de cada turno.</p></div><button class="btn" id="export-resumen" type="button">↓ Resumen CSV</button></div>
+ <div class="kpis">${kpi('Ventas cobradas (consumo)',money(tot.base),'positive')}${kpi('Propinas',money(tot.tips))}${kpi('Total recibido',money(tot.gross))}${kpi('Turnos',filas.length)}</div>
+ ${table(['Fecha','Turno','Estado','Cajas','Cobros','Consumo','Propinas','Total recibido','Diferencia de caja'],rows,'Todavía no hay turnos.')}`,
+ csv:[['Fecha comercial','Turno','Estado','Abierto','Cerrado','Cajas','Cobros','Consumo CLP','Propinas CLP','Total recibido CLP','Efectivo CLP','Débito CLP','Crédito CLP','Transferencia CLP','Diferencia de caja CLP','Mesas transferidas'],...filas.map(({t,d})=>[t.date,t.label,t.status,dt(t.openedAt),dt(t.closedAt),d.cajas.length,d.m.transactions,d.m.base,d.m.tips,d.m.gross,...keys.map(k=>d.m.received[k]),d.m.diferencia??'',(t.transferidas||[]).length])]};
+}
+function vistaAntiguas(b,pos){
+ const cajas=sinTurno(b).map(s=>cajaDatos(s,pos));
+ return `<div class="dash-top"><div><h2>Cajas de versiones anteriores</h2><p class="lead muted">Cajas abiertas antes de existir los turnos. Sólo consulta.</p></div></div>${cajas.map(c=>cajaCard(c,false)).join('')}`;
+}
+function render(){
+ const b=getBook(),pos=getPos(),abierto=turnoAbierto(b);
+ if(vista==='turno'&&(!selectedId||!b.turnos.some(t=>t.id===selectedId)))selectedId=abierto?.id||b.turnos.slice().sort(byDate).at(-1)?.id||null;
+ showSidebar(b);
+ const arriba=abierto?'':formAbrirTurno();
+ if(vista==='resumen'){const r=vistaResumen(b,pos);$('content').innerHTML=arriba+r.html;$('export-resumen').onclick=()=>download(r.csv,'La_Ladera_Resumen_turnos.csv');}
+ else if(vista==='antiguas')$('content').innerHTML=arriba+vistaAntiguas(b,pos);
+ else{
+  const turno=b.turnos.find(t=>t.id===selectedId);
+  $('content').innerHTML=arriba+(turno?vistaTurno(b,turno,pos):'');
+  if(turno)conectarTurno(b,turno,pos);
+ }
+ $('turno-form')?.addEventListener('submit',abrirTurno);
+ marcarErp();
+}
+async function abrirTurno(e){
+ e.preventDefault();const b=getBook();
+ if(turnoAbierto(b)){$('turno-error').textContent='Ya hay un turno abierto. Ciérralo antes de abrir otro.';return;}
+ const date=$('turno-fecha').value,label=$('turno-nombre').value.trim(),quien=$('turno-quien').value.trim();
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||label.length<2||quien.length<2){$('turno-error').textContent='Revisa fecha, nombre y responsable.';return;}
+ const recibidas=mesasAbiertas(getPos()).map(t=>({id:t.id,number:t.number,kind:t.kind||'mesa'}));
+ const turno={id:uid(),status:'open',label,date,openedAt:new Date().toISOString(),openedBy:quien,closedAt:null,closedBy:null,notes:'',recibidas,transferidas:[]};
+ b.turnos.push(turno);
+ // Una caja abierta con una versión anterior queda dentro de este turno.
+ for(const s of b.sessions)if(s.status==='open'&&!s.turnoId)s.turnoId=turno.id;
+ await write(b);vista='turno';selectedId=turno.id;render();
+}
+function conectarTurno(b,turno,pos){
+ const prefix=`La_Ladera_${turno.date}_${turno.id.slice(0,6)}`,d=turnoDatos(turno,b,pos);
+ $('caja-form')?.addEventListener('submit',async e=>{
+  e.preventDefault();const book=getBook(),t=book.turnos.find(x=>x.id===turno.id&&x.status==='open');
+  if(!t){$('caja-error').textContent='El turno ya no está abierto. Actualiza la página.';return;}
+  if(cajaAbierta(book)){$('caja-error').textContent='Ya hay una caja abierta. Ciérrala antes de abrir otra.';return;}
+  const label=$('caja-nombre').value.trim(),operator=$('caja-quien').value.trim(),opening=integer($('caja-fondo').value);
+  if(label.length<2||operator.length<2||!Number.isFinite(opening)||opening<0||opening>1000000000){$('caja-error').textContent='Revisa nombre, cajero y fondo inicial.';return;}
+  book.sessions.push({id:uid(),turnoId:t.id,status:'open',label,operator,date:t.date,openedAt:new Date().toISOString(),openingCash:opening,moves:[],countedCash:null,closedAt:null,closedBy:null,closeNotes:'',snapshot:null});
+  await write(book);render();
+ });
+ $('movement-form')?.addEventListener('submit',async e=>{
+  e.preventDefault();const type=$('move-type').value,amount=integer($('move-amount').value),reason=$('move-reason').value.trim();
+  if(!['in','out'].includes(type)||!Number.isSafeInteger(amount)||amount<1||amount>100000000||reason.length<3){$('movement-error').textContent='Revisa monto y motivo (mínimo 3 caracteres).';return;}
+  const book=getBook(),entry=cajaAbierta(book);if(!entry||entry.turnoId!==turno.id){$('movement-error').textContent='La caja ya no está abierta. Actualiza la página.';return;}
+  const actual=totals(entry,gather(entry,getPos()));if(type==='out'&&actual.expected<amount){$('movement-error').textContent='El retiro supera el efectivo esperado. Revisa el monto.';return;}
+  entry.moves.push({id:uid(),at:new Date().toISOString(),type,amount,reason});await write(book);render();
+ });
+ $('close-form')?.addEventListener('submit',async e=>{
+  e.preventDefault();const counted=integer($('cash-counted').value),who=$('cash-close-by').value.trim(),notes=$('cash-close-notes').value.trim();
+  if(!Number.isSafeInteger(counted)||counted<0||counted>1000000000||who.length<2){$('close-error').textContent='Indica efectivo contado y responsable del cierre.';return;}
+  const book=getBook(),entry=cajaAbierta(book);if(!entry||entry.turnoId!==turno.id){$('close-error').textContent='La caja ya fue cerrada. Actualiza.';return;}
+  const data=gather(entry,getPos());entry.countedCash=counted;entry.closedAt=new Date().toISOString();entry.closedBy=who;entry.closeNotes=notes;
+  const metrics=totals(entry,data);
+  if(!confirm(`¿Cerrar ${entry.label}?\n\nEfectivo esperado: ${money(metrics.expected)}\nEfectivo contado: ${money(counted)}\nDiferencia: ${money(metrics.difference)}\n\nSin una caja abierta el POS no podrá cobrar.`))return;
+  entry.snapshot={data,metrics};entry.status='closed';await write(book);render();
+ });
+ $('turno-cierre-form')?.addEventListener('submit',async e=>{
+  e.preventDefault();const who=$('turno-cierre-quien').value.trim(),notes=$('turno-cierre-notas').value.trim();
+  if(who.length<2){$('turno-cierre-error').textContent='Indica quién cierra el turno.';return;}
+  const book=getBook(),t=book.turnos.find(x=>x.id===turno.id&&x.status==='open');if(!t){$('turno-cierre-error').textContent='El turno ya fue cerrado. Actualiza.';return;}
+  const abierta=book.sessions.find(s=>s.status==='open');
+  if(abierta){$('turno-cierre-error').textContent=`Cierra «${abierta.label}» antes de cerrar el turno.`;return;}
+  const abiertas=mesasAbiertas(getPos());
+  const aviso=abiertas.length?`\n\nATENCIÓN: hay ${abiertas.length} mesa(s) abierta(s): ${abiertas.map(nombreMesa).join(', ')}.\nSerán transferidas al turno siguiente.`:'';
+  if(!confirm(`¿Cerrar ${t.label}?${aviso}\n\nSin turno abierto el POS no abre mesas, no comanda ni cobra.`))return;
+  t.status='closed';t.closedAt=new Date().toISOString();t.closedBy=who;t.notes=notes;
+  t.transferidas=abiertas.map(x=>({id:x.id,number:x.number,kind:x.kind||'mesa',customer:x.customer||'',saldo:Math.max(0,consumo(x)-cobradoMesa(x))}));
+  await write(book);render();
+  await emitirPdfCierre(t.id);
+ });
+ $('pdf-ver')?.addEventListener('click',()=>verPdf(turno.cierrePdf.nombre,estadoPdf.get(turno.id)?.carpeta));
+ $('pdf-generar')?.addEventListener('click',()=>emitirPdfCierre(turno.id,{tardio:!estadoPdf.get(turno.id)?.error}));
+ pintarErp();
+ $('export-turno').onclick=()=>download([['Turno','Fecha comercial','Estado','Abierto por','Apertura','Cerrado por','Cierre','Cajas','Cobros','Consumo CLP','Propinas CLP','Total recibido CLP','Efectivo CLP','Débito CLP','Crédito CLP','Transferencia CLP','Ingresos manuales CLP','Retiros manuales CLP','Diferencia de cajas CLP','Mesas y ventas cerradas','Mesas transferidas'],[turno.label,turno.date,turno.status,turno.openedBy,dt(turno.openedAt),turno.closedBy||'',dt(turno.closedAt),d.cajas.length,d.m.transactions,d.m.base,d.m.tips,d.m.gross,...keys.map(k=>d.m.received[k]),d.m.incomes,d.m.withdrawals,d.m.diferencia??'',d.cerradas,(turno.transferidas||[]).length]],prefix+'_Turno.csv');
+ $('export-cajas').onclick=()=>download([['Caja','Estado','Cajero','Apertura','Cierre','Responsable cierre','Fondo inicial CLP','Efectivo CLP','Débito CLP','Crédito CLP','Transferencia CLP','Ingresos CLP','Retiros CLP','Efectivo esperado CLP','Efectivo contado CLP','Diferencia CLP','Observaciones'],...d.cajas.map(({s,m})=>[s.label,s.status,s.operator,dt(s.openedAt),dt(s.closedAt),s.closedBy||'',s.openingCash||0,...keys.map(k=>m.received[k]),m.incomes,m.withdrawals,m.expected,m.counted??'',m.difference??'',s.closeNotes||''])],prefix+'_Cuadraturas.csv');
+ $('export-payments').onclick=()=>download([['Fecha','Caja','Mesa / Venta','Cliente','Garzón','Medio','Consumo CLP','Propina CLP','Recibido CLP','Modo'],...d.pagos.map(p=>[dt(p.at),p.caja,p.table,p.client,p.waiter,payMethods[p.method]||p.method,p.amount,p.tip,p.gross,p.mode])],prefix+'_Cobros.csv');
+ $('export-propinas').onclick=()=>download([['Garzón','Propinas CLP'],...d.propinasGarzon,[],['Medio','Propinas CLP'],...d.propinasMedio],prefix+'_Propinas.csv');
+}
+// --- PDF de cierre de turno ---
+const docNombre={boleta39:'Boleta 39',factura33:'Factura 33',otro_canal:'Otro canal'};
+const destinoNombre={factura33:'factura 33',otro_canal:'otro canal',sin_documento:'sin documento'};
+const num=n=>new Intl.NumberFormat('es-CL').format(n||0);
+const pct=(a,b)=>b?(Math.round(a/b*1000)/10).toLocaleString('es-CL')+' %':'—';
+const corto=iso=>iso?new Intl.DateTimeFormat('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)):'—';
+const dentroTurno=turno=>iso=>!!iso&&iso>=turno.openedAt&&iso<=(turno.closedAt||'9999');
+// Productos confirmados durante el turno, netos de anulaciones (mismo criterio que «Reportes de venta»).
+function ventaProductos(turno,pos){
+ const dentro=dentroTurno(turno),mapa=new Map(),anulaciones=[];
+ for(const t of pos.tables){
+  if(t.saleVoid)continue;
+  for(const i of Array.isArray(t.items)?t.items:[]){
+   const at=i.confirmedAt||t.openedAt,qty=Number(i.qty)||0;if(!dentro(at)||qty<=0)continue;
+   const cat=i.category==='bebida'?'bebida':'comida',k=cat+'|'+(i.name||'Producto'),p=mapa.get(k)||{nombre:i.name||'Producto',cat,qty:0,monto:0};
+   p.qty+=qty;p.monto+=qty*(Number(i.price)||0);mapa.set(k,p);
+  }
+ }
+ for(const t of pos.tables)for(const v of Array.isArray(t.voids)?t.voids:[])if(dentro(v.at))anulaciones.push({at:v.at,mesa:nombreMesa(t),nombre:v.name||'',qty:Number(v.qty)||0,monto:(Number(v.qty)||0)*(Number(v.price)||0),motivo:v.reason||''});
+ const productos=[...mapa.values()].sort((a,b)=>b.monto-a.monto||b.qty-a.qty||a.nombre.localeCompare(b.nombre,'es'));
+ return {productos,anulaciones:anulaciones.sort((a,b)=>a.at.localeCompare(b.at)),total:sum(productos,p=>p.monto),unidades:sum(productos,p=>p.qty)};
+}
+async function pedirFiscal(ruta){
+ const r=await fetch('/api/fiscal'+ruta,{cache:'no-store',credentials:'same-origin',headers:{'X-Ladera-Caja':'1'},signal:AbortSignal.timeout(8000)});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||`El servidor respondió ${r.status}.`);return d;
+}
+// Documentos de los cobros del turno y su estado en el libro del servidor (sólo lectura).
+async function documentosTurno(turno,b,pos){
+ const cajas=new Set(cajasDe(b,turno).map(s=>s.id)),dentro=dentroTurno(turno);
+ const docs=[],sinDoc=[],reversas=[];
+ for(const t of pos.tables){
+  for(const p of Array.isArray(t.payments)?t.payments:[]){
+   if(!cajas.has(p.shiftId))continue;
+   if(p.mode==='reversal'){reversas.push(p);continue;}
+   if(!p.fiscal){sinDoc.push(p);continue;}
+   if(p.fiscal.diferida)continue; // abono: lo documenta la boleta de cierre de la cuenta
+   docs.push({x:p.fiscal,mesa:nombreMesa(t),medio:p.method});
+  }
+  if(t.fiscalCierre?.clave&&dentro(t.fiscalCierre.creadoEn))docs.push({x:t.fiscalCierre,mesa:nombreMesa(t),medio:t.fiscalCierre.medio});
+ }
+ let config=null,estados={},consultado=false;
+ try{config=await pedirFiscal('/config');}catch{}
+ const claves=docs.map(d=>d.x.clave).filter(Boolean);
+ if(config?.activa&&claves.length){try{for(let k=0;k<claves.length;k+=200)Object.assign(estados,(await pedirFiscal('/estado?claves='+claves.slice(k,k+200).map(encodeURIComponent).join(','))).estados);consultado=true;}catch{}}
+ for(const d of docs)d.v=estados[d.x.clave]||null;
+ return {config,docs:docs.sort((a,b)=>String(a.x.creadoEn).localeCompare(String(b.x.creadoEn))),sinDoc,reversas,consultado};
+}
+function estadoDoc(d,consultado){
+ const v=d.v,e=v?.estado;
+ if(d.x.documento!=='boleta39')return v?.estado==='descartada'?'Registrado':'Registrado en el POS';
+ if(!v)return consultado?'Sin emitir':'Sin consultar';
+ return ({emitida:'Emitida',firmada:'Firmada · PDF pendiente',fuera_de_plazo:'Fuera de plazo',rechazada:'Rechazada',incierta:'Incierta · conciliar',firma_fallida:'Firma fallida',pendiente:'En proceso',creada:'En proceso',creando:'En proceso',firmando:'En proceso'})[e]
+  ||(e==='descartada'?'Sin boleta · '+(destinoNombre[v.destino]||v.destino||''):e||'—');
+}
+function informeCierre(turno,b,pos,f,{tardio=false}={}){
+ const d=turnoDatos(turno,b,pos),v=ventaProductos(turno,pos);
+ const filaMedio=k=>{const xs=d.pagos.filter(p=>p.method===k);return [payMethods[k],num(xs.length),money(sum(xs,p=>p.amount)),money(sum(xs,p=>p.tip)),money(sum(xs,p=>p.gross))];};
+ const otros=d.pagos.filter(p=>!keys.includes(p.method));
+ const fondo=sum(d.cajas,c=>Number(c.s.openingCash)||0),esperado=sum(d.cajas,c=>c.m.expected),contado=sum(d.cajas.filter(c=>c.m.counted!=null),c=>c.m.counted);
+ const obsCajas=d.cajas.filter(c=>c.s.closeNotes).map(c=>`${c.s.label}: ${c.s.closeNotes}`).join(' · ');
+ const moves=d.cajas.flatMap(c=>(c.s.moves||[]).map(m=>({...m,caja:c.s.label}))).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+ const cfg=f.config,emitidas=f.docs.filter(x=>x.x.documento==='boleta39'&&x.v?.estado==='emitida');
+ const folios=emitidas.map(x=>Number(x.v.folio)).filter(Number.isFinite).sort((a,b)=>a-b);
+ const grupo=(etiqueta,xs,monto=x=>Number(x.x.monto)||0)=>xs.length?[[etiqueta,num(xs.length),money(sum(xs,monto))]]:[];
+ const boletas=f.docs.filter(x=>x.x.documento==='boleta39');
+ const resumenDocs=[...grupo('Boletas 39 emitidas',emitidas),
+  ...grupo('Boletas 39 sin emitir o con incidencia',boletas.filter(x=>!['emitida','descartada'].includes(x.v?.estado))),
+  ...grupo('Cobros documentados por otro medio',boletas.filter(x=>x.v?.estado==='descartada')),
+  ...grupo('Factura 33',f.docs.filter(x=>x.x.documento==='factura33')),
+  ...grupo('Otro canal',f.docs.filter(x=>x.x.documento==='otro_canal')),
+  ...grupo('Cobros sin documento (emisión apagada)',f.sinDoc,p=>Number(p.amount)||0),
+  ...grupo('Reversas de caja (requieren conciliación tributaria)',f.reversas,p=>Number(p.amount)||0)];
+ const recibidas=(turno.recibidas||[]).map(x=>(x.kind==='quick'?'Venta ':'Mesa ')+x.number);
+ const bloques=[
+  {tipo:'tabla',titulo:'Medios de pago',columnas:[{t:'Medio',w:2},{t:'Cobros',a:'d',w:.9},{t:'Consumo',a:'d',w:1.3},{t:'Propina',a:'d',w:1.2},{t:'Total recibido',a:'d',w:1.4}],
+   filas:[...keys.map(filaMedio),...(otros.length?[['Otros medios',num(otros.length),money(sum(otros,p=>p.amount)),money(sum(otros,p=>p.tip)),money(sum(otros,p=>p.gross))]]:[])],
+   total:['Total',num(d.pagos.length),money(d.m.base),money(d.m.tips),money(d.m.gross)]},
+  {tipo:'tabla',titulo:`Cajas y cuadraturas · ${d.cajas.length}`,nota:obsCajas?'Observaciones de cierre — '+obsCajas:'',vacio:'Este turno no tuvo cajas.',
+   columnas:[{t:'Caja',w:1.3},{t:'Cajero o cajera',w:1.4},{t:'Apertura',w:1.1},{t:'Cierre',w:1.1},{t:'Fondo inicial',a:'d',w:1.1},{t:'Esperado',a:'d',w:1.1},{t:'Contado',a:'d',w:1.1},{t:'Diferencia',a:'d',w:1.1}],
+   filas:d.cajas.map(({s,m})=>[s.label,s.operator||'',corto(s.openedAt),s.status==='closed'?corto(s.closedAt):'Abierta',money(s.openingCash||0),money(m.expected),m.counted==null?'—':money(m.counted),m.difference==null?'—':money(m.difference)]),
+   total:d.cajas.length>1?['Total','','','',money(fondo),money(esperado),money(contado),d.m.diferencia==null?'—':money(d.m.diferencia)]:null},
+  ...(d.cajas.length>1?[{tipo:'tabla',titulo:'Cobros por caja y medio (con propina)',columnas:[{t:'Caja',w:1.4},...keys.map(k=>({t:payMethods[k],a:'d',w:1.1})),{t:'Ingresos',a:'d',w:1},{t:'Retiros',a:'d',w:1},{t:'Total recibido',a:'d',w:1.2}],
+   filas:d.cajas.map(({s,m})=>[s.label,...keys.map(k=>money(m.received[k])),money(m.incomes),money(m.withdrawals),money(m.gross)])}]:[]),
+  {tipo:'tabla',titulo:'Movimientos de efectivo',vacio:'Sin ingresos ni retiros de efectivo.',columnas:[{t:'Fecha y hora',w:1.1},{t:'Caja',w:1.1},{t:'Movimiento',w:1},{t:'Motivo',w:3.4},{t:'Importe',a:'d',w:1.1}],
+   filas:moves.map(m=>[corto(m.at),m.caja,m.type==='in'?'Ingreso':'Retiro',m.reason||'',(m.type==='in'?'+':'-')+money(m.amount)])},
+  {tipo:'tabla',titulo:'Propinas por garzón',vacio:'Sin propinas registradas.',columnas:[{t:'Garzón',w:3},{t:'Propinas',a:'d',w:1.2},{t:'% de las propinas',a:'d',w:1.2}],
+   filas:d.propinasGarzon.map(([k,x])=>[k,money(x),pct(x,d.m.tips)]),total:d.propinasGarzon.length?['Total',money(d.m.tips),d.m.tips?'100 %':'—']:null},
+  {tipo:'barras',titulo:'Venta por categoría',nota:'Productos confirmados durante el turno, netos de anulaciones; no incluye propinas. Es el mismo criterio de «Reportes de venta».',
+   items:[['comida','Comida','#eb6834'],['bebida','Bebida','#2a78d6']].map(([id,nombre,color])=>{const xs=v.productos.filter(p=>p.cat===id),m=sum(xs,p=>p.monto);return {etiqueta:nombre,valor:m,color,texto:`${money(m)} · ${pct(m,v.total)} · ${num(sum(xs,p=>p.qty))} u.`};})},
+  {tipo:'tabla',titulo:`Productos vendidos · ${v.productos.length}`,vacio:'No se confirmaron productos en este turno.',columnas:[{t:'Producto',w:3.4},{t:'Categoría',w:1.1},{t:'Unidades',a:'d',w:.9},{t:'Monto',a:'d',w:1.2},{t:'% del total',a:'d',w:1}],
+   filas:v.productos.map(p=>[p.nombre,p.cat==='bebida'?'Bebida':'Comida',num(p.qty),money(p.monto),pct(p.monto,v.total)]),total:v.productos.length?['Total','',num(v.unidades),money(v.total),'100 %']:null},
+  ...(v.anulaciones.length?[{tipo:'tabla',titulo:`Anulaciones · ${v.anulaciones.length}`,columnas:[{t:'Fecha y hora',w:1.1},{t:'Mesa o venta',w:1.1},{t:'Producto',w:2.2},{t:'Cant.',a:'d',w:.6},{t:'Monto',a:'d',w:1},{t:'Motivo',w:2.2}],
+   filas:v.anulaciones.map(a=>[corto(a.at),a.mesa,a.nombre,num(a.qty),money(a.monto),a.motivo]),total:['Total','','',num(sum(v.anulaciones,a=>a.qty)),money(sum(v.anulaciones,a=>a.monto)),'']}]:[]),
+  {tipo:'tabla',titulo:'Documentos tributarios',vacio:'Sin cobros en este turno.',
+   nota:[cfg?.activa?`${cfg.proveedor||'eFactura'}${cfg.ambiente!=='produccion'?' (sin validez tributaria)':' · DOCUMENTOS REALES'} · RUT ${cfg.emisor?.rut||''} · local ${cfg.emisor?.local||''} · ${cfg.puesto||''}.`:'Emisión de boletas apagada en este servidor.',folios.length?`Folios emitidos: ${folios[0]}${folios.length>1?' a '+folios.at(-1):''}.`:'',f.docs.length&&!f.consultado&&cfg?.activa?'No se pudo consultar el estado de las boletas; revisa «▧ Boletas» en el POS.':''].filter(Boolean).join(' '),
+   columnas:[{t:'Documento',w:3.6},{t:'Cantidad',a:'d',w:1},{t:'Monto',a:'d',w:1.3}],filas:resumenDocs},
+  ...(f.docs.length?[{tipo:'tabla',titulo:`Detalle de documentos · ${f.docs.length}`,columnas:[{t:'Fecha y hora',w:1.1},{t:'Mesa o venta',w:1.1},{t:'Medio',w:1.1},{t:'Documento',w:1},{t:'Folio',a:'d',w:.8},{t:'Monto',a:'d',w:1},{t:'Estado',w:1.9}],
+   filas:f.docs.map(x=>[corto(x.x.creadoEn),x.mesa,String(x.medio||'').split('+').map(m=>payMethods[m]||m).join(' + '),docNombre[x.x.documento]||x.x.documento,x.v?.folio?String(x.v.folio):'—',money(x.x.monto),estadoDoc(x,f.consultado)])}]:[]),
+  {tipo:'tabla',titulo:'Mesas que pasan al turno siguiente',nota:recibidas.length?`Este turno recibió del anterior: ${recibidas.join(', ')}.`:'',vacio:'No quedaron mesas abiertas al cerrar el turno.',
+   columnas:[{t:'Mesa o venta',w:1.2},{t:'Cliente',w:2.4},{t:'Estado',w:2},{t:'Saldo por cobrar',a:'d',w:1.3}],
+   filas:(turno.transferidas||[]).map(x=>{const t=pos.tables.find(y=>y.id===x.id);return [(x.kind==='quick'?'Venta ':'Mesa ')+x.number,x.customer||'',t?.cobradaAt&&!t.paidAt?'Cobrada · falta boleta':x.saldo?'Abierta con saldo':'Abierta',money(x.saldo)];})},
+  {tipo:'tabla',titulo:`Cobros del turno · ${d.pagos.length}`,vacio:'Sin cobros en este turno.',columnas:[{t:'Fecha y hora',w:1.05},{t:'Caja',w:.9},{t:'Mesa o venta',w:1},{t:'Garzón',w:1.1},{t:'Medio',w:1.3},{t:'Consumo',a:'d',w:1},{t:'Propina',a:'d',w:.9},{t:'Recibido',a:'d',w:1}],
+   filas:d.pagos.map(p=>[corto(p.at),p.caja,p.table,p.waiter||'—',(p.mode==='reversal'?'Reversa · ':'')+(payMethods[p.method]||p.method||''),money(p.amount),money(p.tip),money(p.gross)]),
+   total:d.pagos.length?['Total','','','','',money(d.m.base),money(d.m.tips),money(d.m.gross)]:null},
+  ...(turno.notes?[{tipo:'texto',titulo:'Observaciones del cierre',parrafos:[turno.notes]}]:[]),
+  {tipo:'firmas',etiquetas:[`Responsable del cierre: ${turno.closedBy||''}`,'Revisado por']},
+ ];
+ return {
+  eyebrow:'La Ladera · POS',titulo:'Cierre de turno',subtitulo:turno.label,pie:`La Ladera POS · cierre de ${turno.label}`,
+  lineas:[`Fecha comercial ${turno.date} · apertura ${dt(turno.openedAt)} por ${turno.openedBy||''} · cierre ${dt(turno.closedAt)} por ${turno.closedBy||''}`,
+   cfg?.activa?`Boletas: ${cfg.proveedor||'eFactura'} · RUT ${cfg.emisor?.rut||''} · local ${cfg.emisor?.local||''} · ${cfg.puesto||''}`:'Boletas electrónicas apagadas: los cobros se registraron sin documento tributario.',
+   ...(tardio?['Documento generado después del cierre con los datos guardados del turno.']:[])],
+  kpis:[{etiqueta:'Ventas cobradas (consumo)',valor:money(d.m.base)},{etiqueta:'Propinas',valor:money(d.m.tips)},{etiqueta:'Total recibido',valor:money(d.m.gross)},
+   {etiqueta:'Cobros',valor:num(d.m.transactions)},{etiqueta:'Mesas y ventas cerradas',valor:num(d.cerradas)},
+   {etiqueta:'Diferencia de cajas',valor:d.m.diferencia==null?'—':money(d.m.diferencia),alerta:!!d.m.diferencia}],
+  bloques,
+ };
+}
+async function emitirPdfCierre(turnoId,{tardio=false}={}){
+ const est={generando:true};estadoPdf.set(turnoId,est);render();
+ try{
+  const b=getBook(),pos=getPos(),turno=b.turnos.find(x=>x.id===turnoId);
+  if(!turno||turno.status!=='closed')throw Error('El turno no está cerrado.');
+  const f=await documentosTurno(turno,b,pos);
+  const r=await fetch('/api/cierres',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Ladera-Datos':'1'},
+   body:JSON.stringify({turnoId:turno.id,fecha:turno.date,informe:informeCierre(turno,b,pos,f,{tardio})}),signal:AbortSignal.timeout(30000)});
+  const res=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(res.error||`El servidor respondió ${r.status}.`);
+  const book=getBook(),t=book.turnos.find(x=>x.id===turnoId);
+  if(t){t.cierrePdf={nombre:res.nombre,generadoEn:new Date().toISOString()};await write(book);}
+  estadoPdf.set(turnoId,{carpeta:res.carpeta});render();
+  verPdf(res.nombre,res.carpeta);
+ }catch(err){
+  estadoPdf.set(turnoId,{error:err.name==='TimeoutError'?'El servidor de la caja no respondió.':err.message==='Failed to fetch'?'Sin conexión con el servidor de la caja.':err.message});render();
+ }
+}
+// Envío de turnos al ERP: lo arma y reintenta el servidor de la caja; aquí sólo se muestra y se pide enviar.
+// El estado se consulta al abrir, cada 30 s y después de cada acción; la configuración está en «Conexión ERP».
+const ESTADO_ERP={ENVIADO:['✓ Enviado al ERP',''],PENDIENTE:['⟳ Pendiente de envío al ERP','warn'],CONFLICTO:['⚠ El ERP ya tiene este turno con otro contenido','red'],RECHAZADO:['⚠ El ERP rechazó el envío','red']};
+const MARCA_ERP={ENVIADO:['ERP ✓','','Enviado al ERP'],PENDIENTE:['ERP ⟳','warn','Pendiente de envío al ERP'],CONFLICTO:['ERP ⚠','warn','El ERP ya tiene este turno con otro contenido'],RECHAZADO:['ERP ⚠','warn','El ERP rechazó el envío']};
+let erpEstado=null;
+async function cargarErp(){
+ try{const r=await fetch('/api/erp/estado',{cache:'no-store',credentials:'same-origin',headers:{'X-Ladera-Datos':'1'},signal:AbortSignal.timeout(8000)});const d=await r.json();if(!r.ok)throw Error(d.error||'Sin respuesta');erpEstado=d;}
+ catch{erpEstado=null;}
+ marcarErp();pintarErp();
+}
+// Marca de cada turno cerrado en la lista y resumen arriba de la lista.
+function marcarErp(){
+ const d=erpEstado,banda=$('erp-banda');
+ if(banda){
+  if(!d){banda.hidden=true;}
+  else{
+   const p=d.resumen,avisos=p.CONFLICTO+p.RECHAZADO,sinEnviar=d.turnos.filter(t=>!t.estado).length;
+   banda.hidden=false;
+   banda.className='notice'+(d.encendido&&(!d.activo||d.bloqueo||avisos)?' warn':'');
+   banda.innerHTML=d.activo
+    ?`<b>ERP: activo</b> · ${p.ENVIADO} enviado${p.ENVIADO===1?'':'s'}${p.PENDIENTE?` · ${p.PENDIENTE} pendiente${p.PENDIENTE===1?'':'s'}`:''}${avisos?` · ${avisos} con aviso`:''}${sinEnviar?` · ${sinEnviar} sin enviar`:''}${d.bloqueo?' · el ERP rechazó la llave':''}. <a href="conexion-erp.html" class="erp-link">Conexión ERP →</a>`
+    :d.encendido?`<b>ERP: no pudo iniciar.</b> ${esc(d.motivo||'')} <a href="conexion-erp.html" class="erp-link">Revisar →</a>`
+    :`<b>ERP: apagado.</b> Los turnos no se envían. <a href="conexion-erp.html" class="erp-link">Configurar →</a>`;
+  }
+ }
+ document.querySelectorAll('#sessions [data-turno]').forEach(el=>{
+  el.querySelector('.erp-marca')?.remove();
+  if(!d?.encendido)return;
+  const t=d.turnos.find(x=>x.id===el.dataset.turno);if(!t)return;
+  const [txt,css,titulo]=t.estado?MARCA_ERP[t.estado]||['ERP','warn',t.estado]:['ERP —','closed','Sin enviar al ERP'];
+  el.querySelector('.row')?.insertAdjacentHTML('beforeend',`<span class="erp-marca status ${css}" title="${esc(titulo)}">${txt}</span>`);
+ });
+}
+function pintarErp(){
+ const caja=$('erp-envio');if(!caja)return;
+ const d=erpEstado,turnoId=caja.dataset.turno;
+ if(!d?.encendido){caja.innerHTML='';return;}
+ if(!d.activo){caja.innerHTML=`<div class="notice warn">El envío al ERP no pudo iniciar: ${esc(d.motivo||'')} <a class="btn" href="conexion-erp.html">Conexión ERP</a></div>`;return;}
+ const e=(d.envios||[]).find(x=>x.turnoId===turnoId);
+ if(!e){caja.innerHTML=`<div class="notice">Este turno no se envió al ERP${d.destino?` (${esc(d.destino)})`:''}. <button class="btn" id="erp-enviar">Enviar al ERP</button></div>`;}
+ else{const [txt,css]=ESTADO_ERP[e.estado]||[e.estado,'warn'];
+  const det=[e.mensaje,...(e.detalle||[])].filter(Boolean).map(esc).join(' · ');
+  caja.innerHTML=`<div class="notice ${css}"><b>${txt}</b>${e.estado==='ENVIADO'&&e.cierre==='CERRADO'?' · el cierre diario de ese día ya estaba cerrado: avisa para reabrirlo':''}${e.estado==='PENDIENTE'&&e.siguienteIntento?` · próximo intento ${esc(dt(e.siguienteIntento))}`:''}${det?`<br><small>${det}</small>`:''}${d.bloqueo?`<br><small>${esc(d.bloqueo)} Revisa la llave del POS.</small>`:''}${e.estado!=='ENVIADO'?` <button class="btn" id="erp-reintentar">Reintentar</button>`:''}</div>`;}
+ const pedir=async ev=>{ev.currentTarget.disabled=true;try{const r=await fetch('/api/erp/enviar',{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Ladera-Datos':'1'},body:JSON.stringify({turnoId})});const x=await r.json();if(!r.ok)alert(x.error||'No se pudo enviar.');}catch{alert('Sin conexión con el servidor de la caja.');}await cargarErp();setTimeout(cargarErp,2500);};
+ $('erp-enviar')?.addEventListener('click',pedir);$('erp-reintentar')?.addEventListener('click',pedir);
+}
+function avisoPdf(turno){
+ const est=estadoPdf.get(turno.id)||{};
+ if(est.generando)return `<div class="notice pdf-aviso">Generando el PDF de cierre…</div>`;
+ if(est.error)return `<div class="notice red pdf-aviso"><span><b>No se pudo generar el PDF de cierre:</b> ${esc(est.error)} El turno quedó cerrado igual.</span><button class="btn" type="button" id="pdf-generar">Reintentar</button></div>`;
+ if(turno.cierrePdf?.nombre)return `<div class="notice pdf-aviso"><span>📄 <b>PDF de cierre</b> · ${esc(turno.cierrePdf.nombre)}${est.carpeta?` · guardado en ${esc(est.carpeta)}`:' · guardado en la carpeta «cierres» de los datos del POS'}</span><button class="btn" type="button" id="pdf-ver">Ver PDF</button></div>`;
+ return `<div class="notice pdf-aviso"><span>Este turno no tiene PDF de cierre.</span><button class="btn" type="button" id="pdf-generar">📄 Generar PDF de cierre</button></div>`;
+}
+function verPdf(nombre,carpeta){
+ const url='/api/cierres/'+encodeURIComponent(nombre);
+ $('pdf-titulo').textContent='PDF de cierre · '+nombre;
+ $('pdf-ruta').textContent=carpeta?'Guardado en '+carpeta:'';
+ $('pdf-abrir').href=url;$('pdf-descargar').href=url;$('pdf-descargar').setAttribute('download',nombre);
+ $('pdf-marco').src=url;
+ if(!$('pdf-dialog').open)$('pdf-dialog').showModal();
+}
+$('pdf-cerrar').addEventListener('click',()=>{$('pdf-dialog').close();$('pdf-marco').removeAttribute('src');});
+$('sessions').addEventListener('click',e=>{const el=e.target.closest('[data-turno]');if(!el)return;if(el.dataset.turno==='__antiguas'){vista='antiguas';}else{vista='turno';selectedId=el.dataset.turno;}render()});
+$('ver-resumen').addEventListener('click',()=>{vista='resumen';render()});
+$('filter-date').addEventListener('input',e=>{filterDate=e.target.value;render()});
+$('today-filter').addEventListener('click',()=>{filterDate=day();$('filter-date').value=filterDate;render()});
+$('all-filter').addEventListener('click',()=>{filterDate='';$('filter-date').value='';render()});
+$('reload').addEventListener('click',render);$('print').addEventListener('click',()=>print());
+// Otra pantalla cambió datos: se vuelve a pintar conservando lo que se estaba escribiendo.
+const onExternalUpdate=()=>{
+  const focusId=document.activeElement?.id;
+  const values=[...document.querySelectorAll('#content form input, #content form textarea, #content form select')].map(el=>[el.id,el.value]);
+  render();
+  for(const [id,value] of values)if($(id))$(id).value=value;
+  if(focusId)$(focusId)?.focus({preventScroll:true});
+};
+window.addEventListener('ladera-sync',({detail:keys})=>{if(keys.includes(POS_KEY)||keys.includes(CASH_KEY))onExternalUpdate()});
+render();
+cargarErp();
+setInterval(()=>{if(document.visibilityState==='visible')cargarErp();},30000);
+});
+</script></body></html>

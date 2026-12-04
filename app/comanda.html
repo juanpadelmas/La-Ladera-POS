@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La Ladera · Comanda</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f5f1;color:#000;font:15px/1.35 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}
+.ticket{width:76mm;margin:20px auto;background:#fff;padding:5mm 4mm 6mm;box-shadow:0 8px 30px #19241b18;border-radius:6px}
+.cat{font-size:21px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;text-align:center;border:2px solid #000;border-radius:4px;padding:3px 4px}
+.adicional{display:block;text-align:center;font-weight:900;font-size:13px;letter-spacing:.08em;margin-top:5px}
+.mesa{font-size:30px;font-weight:900;line-height:1.05;margin:10px 0 2px}
+.cliente{font-size:17px;font-weight:700}
+.meta{font-size:13px;margin-top:3px}
+.rule{border:0;border-top:2px dashed #000;margin:9px 0}
+.linea{display:grid;grid-template-columns:11mm minmax(0,1fr);gap:2mm;font-size:19px;font-weight:800;padding:4px 0;break-inside:avoid}
+.linea .cant{text-align:right}
+.nota{grid-column:2;font-size:15px;font-weight:600;font-style:italic}
+.pie{font-size:11px;text-align:center;margin-top:8px}
+.error{color:#a23e32;font-weight:700}
+/* Rollo de 80 mm: 7 mm libres a cada lado (la térmica no imprime en los bordes) y casi nada bajo el pie. */
+@media print{@page{size:auto;margin:0}body{background:#fff}.ticket{width:auto;margin:0;padding:2mm 7mm 1mm;box-shadow:none;border-radius:0}.pie{margin-top:6px}}
+</style>
+</head>
+<body>
+<main class="ticket" id="comanda"><p>Cargando comanda…</p></main>
+<script src="almacenamiento.js"></script>
+<script>
+// Comanda de cocina en papel de 80 mm. La abre el POS de la caja en un marco oculto
+// (?thermal=1 imprime y avisa al POS); sin ese parámetro sirve como vista previa.
+Ladera.start(async () => {
+  'use strict';
+  const POS_KEY = 'laladera-pos-mvp-v2', ORDERS_KEY = 'laladera-pos-kds-orders-v2';
+  const $ = id => document.getElementById(id);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const hora = iso => iso ? new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : '';
+  const p = new URLSearchParams(location.search);
+  const BASE = { comida: 'Comida', bebida: 'Bebida' };
+  const estacion = i => i?.category === 'bebida' ? 'bebida' : 'comida';
+  try {
+    if (p.get('prueba') === '1') {
+      $('comanda').innerHTML = `<div class="cat">Prueba de impresora</div><div class="mesa">La Ladera</div><div class="meta">${esc(new Date().toLocaleString('es-CL'))}</div><hr class="rule"><div class="linea"><span class="cant">1</span><span>Si lees esto, las comandas salen por esta impresora.</span></div>`;
+    } else {
+      const pos = Ladera.read(POS_KEY, { tables: [] }) || { tables: [] };
+      const orden = (Ladera.read(ORDERS_KEY, []) || []).find(o => o.id === p.get('orden'));
+      if (!orden) throw Error('No se encontró la comanda.');
+      const cat = p.get('cat');
+      const categoria = (Array.isArray(pos.categorias) ? pos.categorias : []).find(c => c?.id === cat);
+      const nombre = categoria?.nombre || BASE[cat] || cat;
+      // Las bebidas entregadas al momento (sin KDS Bar) no se preparan: no van en la comanda.
+      const lineas = (orden.items || []).filter(i => (i.categoria || estacion(i)) === cat && Number(i.qty) > 0 && !(orden.skipBarKDS && estacion(i) === 'bebida'));
+      const mesa = (pos.tables || []).find(t => t.id === orden.tableId);
+      const anteriores = (Ladera.read(ORDERS_KEY, []) || []).some(o => o.tableId === orden.tableId && o.queueSeq < orden.queueSeq);
+      const titulo = orden.kind === 'quick' ? `Venta ${orden.tableNumber}` : `Mesa ${orden.tableNumber}`;
+      const datos = [orden.waiter && orden.waiter !== 'Caja' ? `Garzón: ${orden.waiter}` : '', mesa?.guests ? `${mesa.guests} pers.` : ''].filter(Boolean).join(' · ');
+      $('comanda').innerHTML = `<div class="cat">${esc(nombre)}</div>${anteriores && orden.kind !== 'quick' ? '<span class="adicional">— ADICIONAL —</span>' : ''}
+        <div class="mesa">${esc(titulo)}</div>${orden.customer ? `<div class="cliente">${esc(orden.customer)}</div>` : ''}
+        <div class="meta">Pedido #${esc(orden.queueSeq)} · ${esc(hora(orden.createdAt))}${datos ? ' · ' + esc(datos) : ''}</div><hr class="rule">
+        ${lineas.length ? lineas.map(i => `<div class="linea"><span class="cant">${esc(i.qty)}</span><span>${esc(i.name)}</span>${String(i.note || '').trim() ? `<span class="nota">» ${esc(String(i.note).trim())}</span>` : ''}</div>`).join('') : '<p>Sin productos de esta categoría.</p>'}
+        <hr class="rule"><div class="pie">Impresa ${esc(hora(new Date().toISOString()))} · ${lineas.reduce((n, i) => n + Number(i.qty || 0), 0)} u.</div>`;
+      document.title = `Comanda · ${nombre} · ${titulo}`;
+    }
+  } catch (err) {
+    $('comanda').innerHTML = `<p class="error">${esc(err.message || 'No se pudo generar la comanda.')}</p>`;
+  }
+  // window.print() vuelve al instante con la impresión directa; si tarda, quedó esperando el diálogo.
+  if (p.get('thermal') === '1') requestAnimationFrame(() => {
+    let ms = 0;
+    try { if (!$('comanda').querySelector('.error')) { const t0 = performance.now(); window.print(); ms = performance.now() - t0; } }
+    finally {
+      try { parent.postMessage('laladera-comanda-impresa', location.origin); if (ms > 4000) parent.postMessage({ ladera: 'impresion-con-dialogo', ms }, location.origin); } catch {}
+    }
+  });
+}, { enVivo: false });
+</script>
+</body>
+</html>

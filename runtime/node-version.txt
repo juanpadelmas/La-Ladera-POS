@@ -1,0 +1,4 @@
+version=v24.22.3
+plataforma=win-x64
+origen=https://nodejs.org/dist/v24.22.3/win-x64/node.exe
+sha256=86fc4785327db5f5c7558dc6156c543b433c313e813a222e088086222ab4afa6

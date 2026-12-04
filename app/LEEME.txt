@@ -1,0 +1,104 @@
+LA LADERA · POS, KDS COCINA Y BAR, CAJA
+Versión 7.4.1
+
+INICIO Y ACTUALIZACIÓN EN MAC
+1. Cierra las pestañas del POS, Cocina, Bar y Caja anteriores y detén su
+   servidor antes de cambiar de versión. Descomprime toda esta carpeta.
+2. Ejecuta iniciar-pos.command. Requiere Python 3. Si macOS lo solicita,
+   usa clic derecho y Abrir. Mantén la Terminal abierta durante el servicio.
+3. Abre http://localhost:8765/la-ladera-pos-mvp.html en el mismo perfil
+   de Chrome que usabas anteriormente. Cocina, Bar y Caja se abren desde
+   «Resumen y herramientas». El servicio está limitado a este equipo.
+4. La primera apertura copia los datos compatibles de la versión anterior
+   desde localStorage a IndexedDB. Conserva la copia anterior. Las nuevas
+   operaciones se guardan en IndexedDB. Una versión anterior verá su propia
+   copia histórica. Evita atender alternando versiones, perfiles o puertos.
+5. Descarga «Guardar respaldo completo» al comenzar y al terminar un turno.
+   Guarda el archivo en un lugar privado: contiene las cuentas y los cobros.
+
+PRIMER PEDIDO
+• Si la carta está vacía, abre una mesa y elige «Crear producto» o «Cargar
+  carta». También puedes gestionar la carta desde «Resumen y herramientas».
+• Toca el nombre del producto para pedirlo. Ajusta unidades con + y –.
+  Usa «Nota» para indicaciones de cocina o barra.
+• Pulsa «Enviar a Cocina y Bar» (el texto indica las estaciones efectivas).
+  El botón permanece visible en el panel de la mesa. Cada envío es una
+  comanda distinta, aunque pertenezca a la misma mesa.
+• Cocina y Bar marcan unidades y luego «Marcar listo». En el plano aparece
+  «Listo para retirar» por comanda y estación, incluso si la cuenta se pagó.
+  Cuando el pedido llegue al cliente, pulsa «Entregado en mesa».
+
+ORDEN DE LAS COMANDAS
+• El contador parte al enviar el pedido. La espera más larga va primero.
+  Una segunda ronda en una mesa antigua entra al final con su propio reloj.
+• Los empates conservan el orden de registro. Tachar unidades, editar notas o
+  el cliente y cambiar de mesa conservan la hora y la posición relativa.
+  Un traslado parcial conserva el origen de la comanda y la antigüedad de
+  sus unidades. Al reabrir una comanda recupera su lugar entre las pendientes.
+• Las comandas ya listas de cuentas cerradas importadas se conservan
+  en el historial. Se pueden reabrir desde la estación si aún falta servicio.
+• «Pedidos listos» conserva el orden de envío. El reloj sigue indicando
+  tiempo desde el envío y «Preparación» indica cuánto tardó esa estación.
+
+CAJA Y CORRECCIONES
+• Para vincular cobros a un arqueo, abre Caja antes de cobrar. El sistema
+  registra cobros recibidos y propinas. Las tarjetas se cobran en el terminal.
+• Si después de un abono una anulación o traslado deja saldo cero, usa
+  «Cerrar cuenta saldada». El abono original queda en el historial.
+• Para corregir una venta cobrada con pagos registrados, abre la cuenta
+  cerrada y elige «Corregir venta». Registra motivo y responsable y revisa
+  el importe. Una reversa se registra por cada medio original en el turno
+  actual (o en el historial sin turno). Se conservan los pagos de origen
+  y los cierres históricos. Realiza aparte cualquier devolución de dinero.
+• Si falla el guardado, revisa el aviso y vuelve a confirmar. Cuenta y
+  comanda se guardan juntas. Un pago aparece cerrado al terminar el guardado.
+• «Guardar maestro» exporta solo la carta e incluye productos de $0.
+  «Guardar respaldo completo» incluye carta, sectores, mesas, comandas y
+  caja. «Restaurar respaldo» reemplaza los datos actuales tras confirmar.
+  El CSV permite consultar los reportes. La precuenta se imprime desde el
+  navegador: rollo de 80 mm, sin encabezados ni pies.
+
+DATOS LOCALES
+Las pantallas comparten datos en este navegador, perfil y dirección.
+No existe sincronización entre dispositivos. Limpiar los datos del sitio
+borra la base local. Con iniciar-pos.command (Python) el sistema no emite
+boletas tributarias.
+
+BOLETAS 39 POR COBRO (COPIA DE TRABAJO, EN PRUEBA)
+• Requiere el servidor local de la caja (iniciar-caja-windows.cmd en la
+  carpeta superior). La emisión parte APAGADA y se activa por consola.
+• Con la emisión activa, un cobro POR PRODUCTOS emite una boleta 39 con esos
+  productos, aunque la mesa siga abierta. MONTO LIBRE y PARTES IGUALES quedan
+  como abono: al terminar la venta se emite una sola boleta por el total de
+  los abonos. La propina nunca entra en la boleta. Antes de cobrar se puede
+  marcar «Factura 33» u «Otro canal» para no emitir boleta.
+• Registrar el cobro no emite: en la cuenta aparece «Emitir e imprimir
+  boleta». Cobro, documento e impresión tienen estados separados. Las
+  incidencias se concilian en «▧ Boletas». Reimprimir usa siempre el mismo folio.
+• Al abrir cualquier mesa se pide un nombre (opcional, editable después) y
+  se registra quién la abrió (garzón del teléfono o Caja).
+• Pantalla completa: resumen, caja, boletas y herramientas en el menú ☰.
+  Pestañas Todas, Virtuales, una por sector y Cerradas, como fichas o lista.
+• En una mesa abierta, los productos por confirmar aparecen arriba.
+  «Imprimir cuenta» está en la cuenta y en el cobro, sin abrir otra ventana.
+• KDS: los pedidos listos más recientes aparecen primero; reabrir pide
+  confirmación.
+• Con el servidor de la caja, los datos se guardan en el servidor y los ven en
+  vivo la caja, los KDS y los teléfonos de garzones vinculados por WiFi
+  (configurar-wifi). Los teléfonos comandan; cobros y boletas, en la caja.
+• Ver LEEME-BOLETAS.md y docs/PILOTO.md.
+
+
+CAMBIOS VISUALES 7.4.0
+• El tablero no tiene contenedor ni altura máxima; el documento completo
+  crece con todas las mesas y se desplaza con un solo scroll vertical.
+• En teléfonos, la cabecera separa métricas y herramientas, el tablero usa
+  tarjetas más legibles, las acciones son táctiles y la vista Lista es compacta.
+• En el detalle móvil, se muestra Consumo antes de Carta para mesas abiertas;
+  al abrir una mesa nueva se prioriza Carta. «＋ Carta» permite saltar al buscador.
+• El detalle usa un único scroll interno (modal), con botón de enviar fijo al pie.
+• KDS Cocina/Bar y Caja mejoran la navegación, lectura y tamaño táctil móvil.
+• No cambia la base de datos, la lógica de comandas ni los medios de cobro.
+
+CAMBIOS 7.4.1
+Cabecera fija, acciones de mesa a la derecha, sin venta rápida ni banda global de retiro. La entrega se confirma dentro de la cuenta.

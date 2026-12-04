@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#29332c">
+<title>La Ladera · Conexión ERP</title>
+<style>
+:root{--bg:#f6f5f1;--paper:#fff;--ink:#263129;--muted:#717a72;--line:#e2e6df;--orange:#a95035;--green:#24714d;--blue:#456679}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}a{color:inherit;text-decoration:none}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #dfb08c;outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto;padding:26px 23px 55px}
+.head{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}.logo{display:grid;place-items:center;width:46px;height:46px;background:#29342c;color:#fff;border-radius:13px;font:700 24px Georgia,serif}
+.eyebrow{font-size:10px;letter-spacing:.12em;color:var(--muted);font-weight:850}.head h1{font-size:25px;line-height:1.15;margin:1px 0 0}.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:39px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);padding:9px 13px;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+.btn:hover{background:#f3f5f1}.btn.primary{background:var(--orange);border-color:var(--orange);color:#fff}.btn.primary:hover{background:#943d29}
+.btn.green{background:var(--green);color:#fff;border-color:var(--green)}.btn.green:hover{background:#1d5b3e}.btn.ghost-danger{color:#a34538;border-color:#ebcbc4}.btn.small{min-height:30px;padding:5px 9px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:0 6px 20px #14241707;padding:22px;margin-top:18px}
+.panel h2{font-size:18px;margin:0 0 4px;letter-spacing:-.01em}.paso{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#eef1ef;font-size:12px;margin-right:6px;vertical-align:1px}
+.paso.ok{background:#e4f2e8;color:var(--green)}
+.lead{color:var(--muted);margin:0 0 14px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0 4px}
+.kpi{background:#fafbf8;border:1px solid var(--line);border-radius:10px;padding:11px;min-width:0}.kpi span{display:block;font-size:11px;color:var(--muted);font-weight:750}
+.kpi strong{font-size:19px;letter-spacing:-.02em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.notice{background:#f0f6f4;border:1px solid #dae8e2;padding:11px 13px;border-radius:10px;font-size:12px;color:#456b5b;margin:12px 0}
+.notice.warn{background:#fff8ed;border-color:#f0dfc4;color:#8b632e}.notice.red{background:#fff1ed;border-color:#e9c7ba;color:#964b3a}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.field{display:grid;gap:6px;flex:1 1 320px;min-width:0}.field label{font-weight:800;font-size:12px;color:#5a665c}
+.field input{width:100%;min-height:40px;border:1px solid #d7ded5;border-radius:9px;background:#fff;padding:9px 11px;color:var(--ink)}
+.hint{font-size:12px;color:var(--muted);margin:8px 0 0}.error{color:#ad422e;font-size:12px;margin-top:7px;min-height:1em}.error:empty{min-height:0;margin:0}
+#llave-actual .hint{margin-bottom:12px}
+.estado{display:inline-block;border-radius:30px;padding:3px 9px;font-size:11px;font-weight:850;background:#edf0ef;color:#65746b;white-space:nowrap}
+.estado.ok{background:#edf5ef;color:#24714d}.estado.warn{background:#fff3e2;color:#8b5a1f}.estado.red{background:#fff1ed;color:#a34538}
+.pasos{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}.pasos li{display:flex;gap:8px;align-items:baseline;font-size:13px}.pasos .i{width:18px;flex:none;font-weight:900}
+.i.ok{color:var(--green)}.i.mal{color:#ad422e}.i.op{color:#8b632e}
+.table-wrap{overflow:auto;width:100%;border:1px solid var(--line);border-radius:9px;margin-top:10px}table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:9px 10px;border-bottom:1px solid #edf0ea;text-align:left;vertical-align:top}th{background:#f7f8f5;color:#68736a;font-weight:850;white-space:nowrap}
+tr:last-child td{border-bottom:0}.vacio{text-align:center;color:var(--muted);padding:18px;font-size:12px}.num{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--muted)}.acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.llave-guardada{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#f7f8f5;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.llave-guardada code{font:600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+label.check{display:flex;gap:8px;align-items:center;font-weight:700}input[type=checkbox]{width:18px;height:18px}
+@media(max-width:760px){.wrap{padding:14px 11px 38px}.panel{padding:16px 13px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.btn{min-height:44px}.field input{font-size:16px;min-height:44px}}
+</style>
+</head>
+<body><div class="wrap">
+<header class="head"><div class="brand"><div class="logo">L</div><div><div class="eyebrow">LA LADERA · POS · HERRAMIENTAS</div><h1>Conexión ERP</h1></div></div>
+<div class="head-actions"><a class="btn" href="la-ladera-pos-mvp.html" id="volver">← Volver al POS</a><a class="btn" href="caja.html">◫ Cajas y turnos</a></div></header>
+
+<section class="panel" aria-labelledby="h-estado"><h2 id="h-estado">Estado</h2>
+<p class="lead">Este computador envía cada turno cerrado al ERP de La Ladera y puede recibir de él la carta del local. Todo lo hace el servidor de la caja: la llave nunca llega al navegador.</p>
+<div id="estado" role="status" aria-live="polite"><p class="hint">Cargando…</p></div></section>
+
+<section class="panel" aria-labelledby="h-dir"><h2 id="h-dir"><span class="paso" id="p1">1</span>Dirección del ERP</h2>
+<form id="form-dir" class="fila" autocomplete="off"><div class="field"><label for="dir-url">Dirección</label><input id="dir-url" type="url" inputmode="url" spellcheck="false" placeholder="https://erp.laladera.cl" required></div><button class="btn" type="submit" id="dir-guardar">Guardar dirección</button></form>
+<p class="error" id="dir-error" role="alert"></p><p class="hint" id="dir-hint">La dirección de La Ladera es https://erp.laladera.cl. Guardarla no conecta nada todavía.</p></section>
+
+<section class="panel" aria-labelledby="h-llave"><h2 id="h-llave"><span class="paso" id="p2">2</span>Llave de este computador</h2>
+<p class="lead">Créala en el ERP, en <b>Administración → Llaves del POS local</b>, con los permisos «Registrar turnos» y, si usarás la carta del ERP, «Leer la carta». Conviene una llave por computador de caja, con su nombre (por ejemplo «Caja Concón»).</p>
+<div id="llave-actual"></div>
+<form id="form-llave" class="fila" autocomplete="off"><div class="field"><label for="llave">Llave del POS</label><input id="llave" type="password" autocomplete="new-password" spellcheck="false" autocapitalize="off" placeholder="lpos_…" required></div><button class="btn" type="submit" id="llave-guardar">Guardar llave</button></form>
+<p class="error" id="llave-error" role="alert"></p>
+<p class="hint">Se guarda sólo en este computador, en la carpeta privada de La Ladera (no en la carpeta del programa). No se vuelve a mostrar y no viaja en los respaldos ni en los registros.</p></section>
+
+<section class="panel" aria-labelledby="h-probar"><h2 id="h-probar"><span class="paso" id="p3">3</span>Probar la conexión</h2>
+<p class="lead">Comprueba que el ERP responde y acepta la llave. La prueba no registra nada en el ERP.</p>
+<div class="acciones"><button class="btn" type="button" id="probar">Probar conexión</button></div>
+<div id="prueba"></div><p class="error" id="probar-error" role="alert"></p></section>
+
+<section class="panel" aria-labelledby="h-activar"><h2 id="h-activar"><span class="paso" id="p4">4</span>Envío automático de turnos</h2>
+<div id="activacion"></div><p class="error" id="activar-error" role="alert"></p></section>
+
+<section class="panel" aria-labelledby="h-bandeja"><h2 id="h-bandeja">Bandeja de envíos</h2>
+<p class="lead">Cada turno se guarda en disco antes del primer intento. Sin internet, se reintenta solo (de 1 a 30 minutos y al reiniciar la caja). El ERP registra cada turno una sola vez: reenviar no duplica ventas.</p>
+<div id="bandeja"></div><p class="error" id="bandeja-error" role="alert"></p></section>
+
+<section class="panel" aria-labelledby="h-historicos"><h2 id="h-historicos">Turnos sin enviar</h2>
+<p class="lead">Turnos cerrados que el ERP aún no tiene, incluidos los cerrados antes de activar la conexión. Enviarlos no emite boletas ni cambia nada en este POS.</p>
+<div id="historicos"></div><p class="error" id="historicos-error" role="alert"></p></section>
+
+<section class="panel" aria-labelledby="h-carta"><h2 id="h-carta">Carta del ERP</h2>
+<p class="lead">Con la carta del ERP activa, los productos y precios del POS vienen de la Carta del ERP del local. Las categorías conservan su pantalla KDS e impresión, y la caja tiene «Producto libre» para ventas puntuales.</p>
+<div id="carta"></div><p class="error" id="carta-error" role="alert"></p></section>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fecha=v=>v?new Date(v).toLocaleString('es-CL',{timeZone:'America/Santiago',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const ESTADOS={ENVIADO:['✓ Enviado','ok'],PENDIENTE:['⟳ Pendiente','warn'],CONFLICTO:['⚠ Conflicto','red'],RECHAZADO:['⚠ Rechazado','red']};
+const AYUDA={CONFLICTO:'El ERP ya tiene este turno con otro contenido (por ejemplo, una reversa posterior al envío). No se duplicó; revísalo con administración.',RECHAZADO:'El ERP no aceptó el envío. El detalle dice por qué; corrígelo y reintenta.'};
+let estado=null,seleccion=new Set(),urlEditada=false,vistaCarta=null,ocupado=0;
+
+async function api(ruta,cuerpo){
+ const init=cuerpo===undefined
+  ?{cache:'no-store',credentials:'same-origin',headers:{'X-Ladera-Datos':'1'}}
+  :{method:'POST',cache:'no-store',credentials:'same-origin',headers:{'Content-Type':'application/json','X-Ladera-Datos':'1'},body:JSON.stringify(cuerpo)};
+ let r;
+ try{r=await fetch('/api/erp'+ruta,{...init,signal:AbortSignal.timeout(45000)});}
+ catch(err){throw Error(err.name==='TimeoutError'?'El servidor de la caja no respondió a tiempo.':'Sin conexión con el servidor de la caja. ¿Está abierta la ventana negra del POS?');}
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(d.error||`El servidor respondió ${r.status}.`);
+ return d;
+}
+// Ejecuta una acción con su botón deshabilitado y el error en su sección.
+async function accion(boton,errorId,fn){
+ const b=typeof boton==='string'?$(boton):boton,texto=b?.textContent;
+ if(b){b.disabled=true;b.textContent='Un momento…';}
+ $(errorId).textContent='';
+ ocupado++;
+ try{const d=await fn();if(d)pintar(d.estado||d);}
+ catch(err){$(errorId).textContent=err.message;}
+ finally{ocupado--;if(b&&b.isConnected){b.disabled=false;b.textContent=texto;}}
+}
+
+function pintarEstado(e){
+ const problemas=e.resumen.CONFLICTO+e.resumen.RECHAZADO;
+ const [txt,css]=e.activo?(e.bloqueo||problemas?['Activo con avisos','warn']:['Activo','ok']):e.encendido?['No pudo iniciar','red']:['Apagado',''];
+ let h=`<div class="kpis"><div class="kpi"><span>Envío de turnos</span><strong><span class="estado ${css}">${txt}</span></strong></div><div class="kpi"><span>ERP</span><strong>${esc(e.destino||'Sin dirección')}</strong></div><div class="kpi"><span>Pendientes</span><strong>${e.resumen.PENDIENTE}</strong></div><div class="kpi"><span>Enviados</span><strong>${e.resumen.ENVIADO}</strong></div></div>`;
+ if(e.encendido&&!e.activo&&e.motivo)h+=`<div class="notice red">${esc(e.motivo)}</div>`;
+ if(e.bloqueo)h+=`<div class="notice red"><b>El ERP rechazó la llave de este POS.</b> ${esc(e.bloqueo)} Los envíos esperan: guarda una llave válida y pulsa «Reintentar pendientes ahora».</div>`;
+ if(problemas)h+=`<div class="notice warn">${problemas} envío${problemas===1?'':'s'} necesita${problemas===1?'':'n'} revisión en la bandeja.</div>`;
+ if(e.activo)h+=`<p class="hint">Activo desde ${esc(fecha(e.activadoDesde))} · equipo ${esc(e.puesto)}${e.carta.activa?' · carta del ERP activa':''}.</p>`;
+ $('estado').innerHTML=h;
+}
+function pintarPasos(e){
+ $('p1').classList.toggle('ok',!!e.url);$('p2').classList.toggle('ok',!!e.llave.configurada);
+ $('p3').classList.toggle('ok',!!e.ultimaPrueba?.ok);$('p4').classList.toggle('ok',!!e.activo);
+}
+function pintarDireccion(e){
+ const inp=$('dir-url');
+ if(!urlEditada&&document.activeElement!==inp)inp.value=(e.url||e.sugerida||'').replace(/\/$/,'');
+ inp.disabled=e.encendido;$('dir-guardar').disabled=e.encendido;
+ $('dir-hint').textContent=e.encendido?'Para cambiar la dirección, primero desactiva el envío (paso 4).':e.url?`Guardada: ${e.url.replace(/\/$/,'')}. Guardarla no conecta nada todavía.`:'La dirección de La Ladera es https://erp.laladera.cl. Guardarla no conecta nada todavía.';
+}
+function pintarLlave(e){
+ const l=e.llave;
+ $('llave-actual').innerHTML=l.configurada
+  ?`<div class="llave-guardada"><span class="estado ok">✓ Llave guardada</span><code>${esc(l.id)}…</code><span class="hint" style="margin:0">${l.origen==='entorno'?'desde la variable LADERA_ERP_LLAVE':`guardada el ${esc(fecha(l.guardadaEn))}`}</span>${l.origen==='archivo'?`<button class="btn small ghost-danger" type="button" id="llave-quitar" ${e.encendido?'disabled title="Desactiva el envío antes de quitar la llave"':''}>Quitar llave</button>`:''}</div><p class="hint">Para reemplazarla, pega la nueva abajo y guárdala.</p>`
+  :l.error?`<div class="notice red">${esc(l.error)}</div>`:'';
+ $('llave').placeholder=l.configurada?'Pega aquí una llave nueva para reemplazarla':'lpos_…';
+ const q=$('llave-quitar');
+ if(q)q.onclick=()=>{if(confirm('¿Quitar la llave de este computador? El POS dejará de poder conectarse al ERP hasta guardar otra.'))accion(q,'llave-error',()=>api('/llave/borrar',{}));};
+}
+function pintarPrueba(e){
+ const p=e.ultimaPrueba;
+ $('probar').disabled=!e.url||!e.llave.configurada;
+ if(!p){$('prueba').innerHTML=!e.url||!e.llave.configurada?'<p class="hint">Guarda la dirección y la llave para probar.</p>':'';return;}
+ $('prueba').innerHTML=`<ul class="pasos">${p.pasos.map(x=>`<li><span class="i ${x.ok?'ok':x.opcional?'op':'mal'}">${x.ok?'✓':x.opcional?'!':'✗'}</span><span>${esc(x.mensaje)}</span></li>`).join('')}</ul><p class="hint">Probado el ${esc(fecha(p.probadaEn))} con ${esc(p.destino)}.</p>`;
+}
+function pintarActivacion(e){
+ const lista=e.ultimaPrueba?.ok&&e.llave.configurada;
+ $('activacion').innerHTML=e.encendido
+  ?`<p class="lead">${e.activo?`Cada turno que se cierre se envía solo; si no hay internet, el turno se cierra igual y el envío espera en la bandeja (activo desde el ${esc(fecha(e.activadoDesde))}).`:'El envío está encendido pero no pudo iniciar: revisa el aviso de arriba.'}</p><div class="acciones"><button class="btn ghost-danger" type="button" id="desactivar">Desactivar envío</button></div><p class="hint">Desactivar no borra nada: los envíos pendientes quedan en la bandeja y salen al volver a activar. También apaga la carta del ERP (los productos se conservan).</p>`
+  :`<p class="lead">Desde la activación, cada turno que se cierre se envía solo al ERP. Los turnos ya cerrados se envían cuando quieras, en «Turnos sin enviar».</p><div class="acciones"><button class="btn green" type="button" id="activar" ${lista?'':'disabled'}>Activar envío automático</button></div>${lista?'':'<p class="hint">Se activa después de una prueba de conexión correcta con la dirección y la llave guardadas.</p>'}`;
+ $('activar')?.addEventListener('click',ev=>{if(confirm(`¿Activar el envío automático de turnos a ${e.destino}?\n\nCada turno que se cierre desde ahora se enviará al ERP.`))accion(ev.currentTarget,'activar-error',()=>api('/activar',{confirmar:true}));});
+ $('desactivar')?.addEventListener('click',ev=>{if(confirm('¿Desactivar el envío al ERP? Los turnos que se cierren no se enviarán hasta volver a activarlo.'))accion(ev.currentTarget,'activar-error',()=>api('/desactivar',{}));});
+}
+function pintarBandeja(e){
+ const filas=e.envios.slice().sort((a,b)=>String(b.fechaComercial).localeCompare(String(a.fechaComercial))||String(b.creadoEn).localeCompare(String(a.creadoEn)));
+ const hayPend=e.resumen.PENDIENTE>0;
+ $('bandeja').innerHTML=`${e.activo&&hayPend?'<div class="acciones" style="margin-top:0"><button class="btn" type="button" id="reintentar-todos">⟳ Reintentar pendientes ahora</button></div>':''}${!e.activo&&hayPend?'<div class="notice warn">Hay envíos pendientes: saldrán al activar el envío.</div>':''}
+ <div class="table-wrap">${filas.length?`<table><thead><tr><th>Turno</th><th>Fecha</th><th>Estado</th><th class="num">Intentos</th><th>Último intento</th><th>Detalle</th><th></th></tr></thead><tbody>${filas.map(x=>{const [t,c]=ESTADOS[x.estado]||[x.estado,''];const det=[x.mensaje,...(x.detalle||[])].filter(Boolean);
+  return `<tr><td><b>${esc(x.etiqueta||'Turno')}</b></td><td>${esc(x.fechaComercial||'')}</td><td><span class="estado ${c}">${t}</span>${x.estado==='PENDIENTE'&&x.siguienteIntento?`<small>próximo ${esc(fecha(x.siguienteIntento))}</small>`:''}</td><td class="num">${x.intentos||0}</td><td>${esc(fecha(x.ultimoIntento))}</td><td>${det.map(esc).join('<br>')}${AYUDA[x.estado]?`<small>${AYUDA[x.estado]}</small>`:''}${x.estado==='ENVIADO'&&x.cierre==='CERRADO'?'<small>El cierre diario de ese día ya estaba cerrado en el ERP: avisa a administración para revisarlo.</small>':''}</td><td>${x.estado!=='ENVIADO'&&e.activo?`<button class="btn small" type="button" data-reintentar="${esc(x.turnoId)}">Reintentar</button>`:''}</td></tr>`;}).join('')}</tbody></table>`:'<p class="vacio">Todavía no hay envíos.</p>'}</div>`;
+ $('reintentar-todos')?.addEventListener('click',ev=>accion(ev.currentTarget,'bandeja-error',()=>api('/reintentar-pendientes',{})));
+}
+function pintarHistoricos(e){
+ const lista=e.turnos.filter(t=>!t.estado);
+ for(const id of [...seleccion])if(!lista.some(t=>t.id===id))seleccion.delete(id);
+ const todos=lista.length&&lista.every(t=>seleccion.has(t.id));
+ $('historicos').innerHTML=`${e.cajasSinTurno?`<div class="notice">${e.cajasSinTurno} caja${e.cajasSinTurno===1?'':'s'} de versiones anteriores no tiene${e.cajasSinTurno===1?'':'n'} turno: el ERP recibe turnos, así que esas cajas no se envían. Siguen en «Cajas y turnos».</div>`:''}
+ ${lista.length?`<div class="acciones" style="margin-top:0"><label class="check"><input type="checkbox" id="sel-todos" ${todos?'checked':''} ${e.activo?'':'disabled'}> Seleccionar todos (${lista.length})</label><button class="btn primary" type="button" id="enviar-sel" ${e.activo&&seleccion.size?'':'disabled'}>Enviar seleccionados${seleccion.size?` (${seleccion.size})`:''}</button></div>`:''}
+ ${!e.activo&&lista.length?'<p class="hint">Activa el envío (paso 4) para enviar estos turnos.</p>':''}
+ <div class="table-wrap">${lista.length?`<table><thead><tr><th></th><th>Turno</th><th>Fecha comercial</th><th>Cerrado</th><th class="num">Cajas</th><th></th></tr></thead><tbody>${lista.map(t=>`<tr><td><input type="checkbox" data-sel="${esc(t.id)}" aria-label="Elegir ${esc(t.etiqueta)} del ${esc(t.fecha)}" ${seleccion.has(t.id)?'checked':''} ${e.activo?'':'disabled'}></td><td><b>${esc(t.etiqueta)}</b></td><td>${esc(t.fecha)}</td><td>${esc(fecha(t.cerradoEn))}</td><td class="num">${t.cajas}</td><td>${t.antesDeActivar?'<small>cerrado antes de activar</small>':''}</td></tr>`).join('')}</tbody></table>`:`<p class="vacio">${e.turnos.length?'Todos los turnos cerrados ya están en la bandeja de envíos.':'Aún no hay turnos cerrados.'}</p>`}</div>
+ <p class="hint">Si el cierre diario de ese día ya está cerrado en el ERP, el turno queda registrado igual y el ERP avisa a administración; no cambia el cierre.</p>`;
+ $('sel-todos')?.addEventListener('change',ev=>{seleccion=ev.target.checked?new Set(lista.map(t=>t.id)):new Set();pintarHistoricos(estado);});
+ $('enviar-sel')?.addEventListener('click',ev=>{
+  const ids=[...seleccion];
+  if(!confirm(`¿Enviar ${ids.length} turno${ids.length===1?'':'s'} al ERP?\n\nNo se emiten boletas. Un turno que el ERP ya tenga no se duplica.`))return;
+  accion(ev.currentTarget,'historicos-error',async()=>{const d=await api('/enviar-varios',{turnoIds:ids});seleccion.clear();const malos=d.resultados.filter(r=>!r.ok);if(malos.length)$('historicos-error').textContent=`${malos.length} turno(s) no se pudieron preparar: ${malos.map(r=>r.error).join(' · ')}`;return d.estado;});
+ });
+}
+function pintarCarta(e){
+ const c=e.carta;
+ let h='';
+ if(c.activa){
+  h=`<div class="kpis"><div class="kpi"><span>Carta del ERP</span><strong><span class="estado ok">Activa</span></strong></div><div class="kpi"><span>Productos con precio</span><strong>${c.productos}</strong></div><div class="kpi"><span>Sin precio en el ERP</span><strong>${c.sinPrecio.length}</strong></div><div class="kpi"><span>Recibida</span><strong style="font-size:14px">${esc(fecha(c.recibidaEn))}</strong></div></div>
+  ${c.error?`<div class="notice warn">No se pudo actualizar: ${esc(c.error)} Se sigue usando la última carta recibida.</div>`:''}
+  ${c.sinPrecio.length?`<p class="hint">Sin precio (no se venden): ${c.sinPrecio.slice(0,12).map(p=>esc(p.nombre||p.productoId||p)).join(', ')}${c.sinPrecio.length>12?'…':''}</p>`:''}
+  <div class="acciones"><button class="btn" type="button" id="carta-actualizar">⟳ Actualizar ahora</button><button class="btn ghost-danger" type="button" id="carta-apagar">Desactivar carta del ERP</button></div>
+  <p class="hint">Se actualiza sola al iniciar, al abrir cada turno y cada 15 minutos. Las cuentas abiertas no cambian de precio.</p>`;
+ }else{
+  const v=vistaCarta;
+  h=`${!e.activo?'<p class="hint">Requiere el envío de turnos activo (paso 4) y una llave con el permiso «Leer la carta».</p>':''}
+  <div class="acciones"><button class="btn" type="button" id="carta-vista" ${e.url&&e.llave.configurada?'':'disabled'}>Ver la carta del ERP</button><button class="btn primary" type="button" id="carta-activar" ${e.activo&&v?.productos?'':'disabled'}>Activar carta del ERP</button></div>
+  ${v?`<div class="notice ${v.productos<v.productosPos?'warn':''}">El ERP tiene <b>${v.productos} producto${v.productos===1?'':'s'} con precio</b>${v.sinPrecio?` y ${v.sinPrecio} sin precio`:''} en ${v.secciones} sección${v.secciones===1?'':'es'}. Este POS tiene hoy <b>${v.productosPos}</b> producto${v.productosPos===1?'':'s'}.${v.productos<v.productosPos?' Al activarla, el POS sólo venderá los productos con precio del ERP: completa los precios en el ERP antes de activarla.':''}${v.nombres.length?`<br><small>Por ejemplo: ${v.nombres.map(esc).join(', ')}.</small>`:''}</div>`:''}
+  <p class="hint">Antes de activarla, el POS guarda una copia de sus productos actuales (formato «Cargar maestro») en la carpeta privada de La Ladera.</p>`;
+ }
+ $('carta').innerHTML=h;
+ $('carta-actualizar')?.addEventListener('click',ev=>accion(ev.currentTarget,'carta-error',async()=>{const d=await api('/carta',{});if(d.error)$('carta-error').textContent=d.error;return await api('/estado');}));
+ $('carta-apagar')?.addEventListener('click',ev=>{if(confirm('¿Desactivar la carta del ERP? Los productos actuales se conservan y la caja vuelve a poder editarlos.'))accion(ev.currentTarget,'carta-error',()=>api('/carta/desactivar',{}));});
+ $('carta-vista')?.addEventListener('click',ev=>accion(ev.currentTarget,'carta-error',async()=>{vistaCarta=await api('/carta/vista-previa',{});return estado;}));
+ $('carta-activar')?.addEventListener('click',ev=>{
+  const v=vistaCarta;
+  if(!confirm(`¿Activar la carta del ERP?\n\nLos productos y precios del POS pasarán a ser los ${v.productos} productos con precio del ERP. Los productos actuales se guardan en una copia. Las cuentas abiertas no cambian de precio.`))return;
+  accion(ev.currentTarget,'carta-error',async()=>{const d=await api('/carta/activar',{confirmar:true});vistaCarta=null;if(d.error)$('carta-error').textContent=`La carta se activó, pero no se pudo descargar todavía: ${d.error}`;return d.estado;});
+ });
+}
+function pintar(e){
+ if(!e||!e.resumen)return;
+ estado=e;
+ pintarEstado(e);pintarPasos(e);pintarDireccion(e);pintarLlave(e);pintarPrueba(e);pintarActivacion(e);pintarBandeja(e);pintarHistoricos(e);pintarCarta(e);
+}
+async function cargar(){try{pintar(await api('/estado'));}catch(err){$('estado').innerHTML=`<div class="notice red">${esc(err.message)}</div>`;}}
+
+$('dir-url').addEventListener('input',()=>{urlEditada=true;});
+$('form-dir').addEventListener('submit',ev=>{ev.preventDefault();accion('dir-guardar','dir-error',async()=>{const d=await api('/direccion',{url:$('dir-url').value.trim()});urlEditada=false;return d;});});
+$('form-llave').addEventListener('submit',ev=>{
+ ev.preventDefault();
+ const valor=$('llave').value;$('llave').value='';
+ accion('llave-guardar','llave-error',()=>api('/llave',{llave:valor}));
+});
+$('probar').addEventListener('click',ev=>accion(ev.currentTarget,'probar-error',()=>api('/probar',{})));
+$('bandeja').addEventListener('click',ev=>{const b=ev.target.closest('[data-reintentar]');if(b)accion(b,'bandeja-error',async()=>{await api('/enviar',{turnoId:b.dataset.reintentar});return await api('/estado');});});
+$('historicos').addEventListener('change',ev=>{const c=ev.target.closest('[data-sel]');if(!c)return;if(c.checked)seleccion.add(c.dataset.sel);else seleccion.delete(c.dataset.sel);pintarHistoricos(estado);});
+cargar();
+setInterval(()=>{if(document.visibilityState==='visible'&&!ocupado)cargar();},15000);
+// Abierta desde el POS, «Volver» cierra esta ventana: una segunda ventana del POS repetiría las comandas impresas.
+$('volver').addEventListener('click',ev=>{if(window.opener&&!window.opener.closed){ev.preventDefault();window.opener.focus();window.close();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cargar();});
+</script>
+</body>
+</html>
