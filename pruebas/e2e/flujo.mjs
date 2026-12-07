@@ -52,7 +52,7 @@ try {
   const pagina = async url => {
     const p = await ctx.newPage();
     p.on('pageerror', e => errores.push(e.message));
-    p.on('dialog', d => d.accept());
+    p.on('dialog', d => d.accept(d.type()==='prompt'?'Error de terminal':undefined));
     await p.goto(BASE + url); await p.waitForTimeout(900);
     return p;
   };
@@ -81,12 +81,33 @@ try {
   await pos.evaluate(() => { LaderaFiscal.impresora.imprimir = async () => ({ altoMm: 120 }); });
   await pos.click('text=C1'); await pos.waitForTimeout(500);
   await pos.click('button:has-text("Registrar cobro · Saldo")'); await pos.waitForTimeout(400);
+  const tabs=pos.locator('.payment-modes [data-payment-mode]');
+  assert.equal(await tabs.count(),3);
+  assert.equal(new Set(await tabs.evaluateAll(xs=>xs.map(x=>getComputedStyle(x).backgroundColor))).size,3);
+  assert.equal(await pos.locator('.payment-modes [aria-pressed=true]').count(),1);
   await pos.selectOption('#pay-method', 'efectivo'); await pos.waitForTimeout(200);
-  assert.ok(await pos.isVisible('#payment-save-emitir'), 'falta el botón Cobrar y emitir boleta');
-  await pos.click('#payment-save-emitir');
+  assert.ok(!(await pos.isVisible('#payment-save-emitir')), 'no debe existir emisión en un paso');
+  await pos.click('#payment-save');
+  // La ruta desde el menú debe permitir editar sin abrir una mesa ni usar prompt del navegador.
+  await pos.click('#drawer-close');
+  await pos.click('#menu-btn');
+  await pos.click('#fiscal-btn');
+  await pos.waitForSelector('#fiscal-panel-dialog[open] [data-cobro-medio]');
+  assert.equal(await pos.locator('#menu-dialog').evaluate(d=>d.open),false);
+  await pos.locator('[data-cobro-medio]').selectOption('getnet');
+  await pos.fill('.fiscal-editor-medio [name=responsable]','Prueba');
+  await pos.fill('.fiscal-editor-medio [name=motivo]','Error de terminal');
+  await pos.click('.fiscal-editor-medio button[type=submit]');
+  await pos.waitForFunction(()=>document.querySelector('[data-cobro-medio]')?.dataset.medioActual==='getnet');
+  paso('editar medio directamente desde Cobros y boletas en el menú');
+  await pos.locator('[data-cobro-conciliado]').check();
+  await pos.waitForFunction(()=>document.querySelector('[data-cobro-conciliado]')?.checked);
+  await pos.click('[data-panel=cerrar]');
+  await pos.click('text=C1');
+  await pos.locator('[data-fiscal-action=emitir]').first().click();
   await pos.waitForSelector('#fiscal-print-dialog[open]', { timeout: 15000 });
   await pos.waitForFunction(() => /impresa en/.test(document.querySelector('#fiscal-print-dialog')?.innerText || ''), null, { timeout: 15000 });
-  paso('«Cobrar y emitir boleta» en un paso: ' + (await pos.innerText('#fiscal-print-dialog strong')));
+  paso('Cobrar, corregir y emitir boleta: ' + (await pos.innerText('#fiscal-print-dialog strong')));
   await pos.waitForTimeout(7500);
   const docs = (await (await fetch(BASE + '/api/fiscal/documentos', { headers: { 'X-Ladera-Caja': '1' } })).json()).documentos;
   assert.equal(docs.length, 1);
@@ -101,7 +122,8 @@ try {
   await pos.click('button:has-text("Registrar cobro · Saldo")'); await pos.waitForTimeout(400);
   assert.equal(await pos.inputValue('#pay-method'), 'efectivo');
   paso('el cobro siguiente parte con el último medio (efectivo)');
-  await pos.click('#payment-save-emitir');
+  await pos.click('#payment-save');
+  await pos.locator('[data-fiscal-action=emitir]').first().click();
   await pos.waitForSelector('#fiscal-print-dialog[open]', { timeout: 15000 }); await pos.waitForTimeout(7500);
 
   await caja.reload(); await caja.waitForTimeout(900);

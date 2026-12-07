@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 import { RAIZ, dirUsuario } from './config.mjs';
 
 export const CONTRATO = 'laladera.pos.turno/1';
-const MEDIOS = { efectivo: 'EFECTIVO', debito: 'DEBITO', credito: 'CREDITO', transferencia: 'TRANSFERENCIA' };
+const MEDIOS = { efectivo: 'EFECTIVO', debito: 'DEBITO', credito: 'CREDITO', transferencia: 'TRANSFERENCIA', getnet: 'DEBITO', mercadopago: 'DEBITO' };
 const ESPERAS_MIN = [1, 2, 4, 8, 16, 30];
 const TIMEOUT_MS = 30000;
 
@@ -47,6 +47,7 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
   const idsCajas = new Set(sesiones.map(s => s.id));
 
   const pagos = [], movimientos = [];
+  let consumoInterno=0;
   let resumenPos = { base: 0, tips: 0, incomes: 0, withdrawals: 0, expected: 0, counted: 0 };
   for (const s of sesiones) {
     const fotografia = s.snapshot?.data?.payments;
@@ -54,6 +55,7 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
       : mesas.flatMap(t => (t.payments ?? []).filter(p => p.shiftId === s.id).map(p => ({ ...p, tableId: t.id })));
     for (const x of lista) {
       const vivo = pagosVivos.get(x.id)?.p ?? x;
+      if((x.method??vivo.method)==='interno'){consumoInterno+=entero(x.amount);continue;}
       const reversa = (x.mode ?? vivo.mode) === 'reversal';
       pagos.push({
         id: texto(x.id, 120), cajaId: s.id, ordenId: x.tableId ? texto(x.tableId, 120) : null, en: iso(x.at ?? vivo.at),
@@ -68,7 +70,7 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
     const retiros = suma((s.moves ?? []).filter(m => m.type === 'out'), m => entero(m.amount));
     const efectivo = suma(lista.filter(x => x.method === 'efectivo'), x => entero(x.amount) + entero(x.tip));
     const met = s.snapshot?.metrics ?? {
-      base: suma(lista, x => entero(x.amount)), tips: suma(lista, x => entero(x.tip)), incomes: ingresos, withdrawals: retiros,
+      base: suma(lista.filter(x=>x.method!=='interno'), x => entero(x.amount)), tips: suma(lista.filter(x=>x.method!=='interno'), x => entero(x.tip)), incomes: ingresos, withdrawals: retiros,
       expected: entero(s.openingCash) + efectivo + ingresos - retiros,
     };
     resumenPos = {
@@ -83,6 +85,7 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
   const enTurno = (cajaId, instante) => (cajaId && idsCajas.has(cajaId)) || (!cajaId && instante && instante >= desde && instante <= hasta);
   const conPago = new Set(pagos.map(p => p.ordenId).filter(Boolean));
   const ordenes = mesas.flatMap(t => {
+    if(!t.saleVoid&&(t.payments??[]).some(p=>p.method==='interno'&&p.mode!=='reversal'&&p.amount>0))return [];
     const lineas = (t.items ?? []).filter(i => i.confirmedAt && enTurno(i.shiftId, i.confirmedAt) && Number(i.qty) > 0);
     const anulaciones = (t.voids ?? []).filter(v => enTurno(v.shiftId, v.at) && Number(v.qty) > 0);
     if (!lineas.length && !anulaciones.length && !conPago.has(t.id)) return [];
@@ -115,7 +118,7 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
     turno: {
       id: turno.id, etiqueta: texto(turno.label, 120), fechaComercial: turno.date,
       abiertoEn: iso(turno.openedAt), abiertoPor: texto(turno.openedBy, 200), cerradoEn: iso(turno.closedAt), cerradoPor: texto(turno.closedBy, 200),
-      observaciones: texto(turno.notes, 4000),
+      observaciones: texto([turno.notes,consumoInterno?`Consumo interno y mermas (valor referencial, no venta): CLP ${consumoInterno}. Desglose en POS.`:''].filter(Boolean).join(' · '), 4000),
       mesasRecibidas: (turno.recibidas ?? []).map(x => texto(x.id, 120)),
       mesasTransferidas: (turno.transferidas ?? []).map(x => ({ ordenId: texto(x.id, 120), saldo: Math.max(0, entero(x.saldo)) })),
     },

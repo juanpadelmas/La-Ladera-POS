@@ -30,9 +30,9 @@ import {
 import { Dispositivos } from './dispositivos.mjs';
 import { Historial, archivar } from './archivo.mjs';
 
-import { clavesRevocadas, motivoRevocacion, revocarCobro } from './cobros.mjs';
+import { clavesRevocadas, motivoRevocacion, revocarCobro, motivoEditarMedio, cambiarMedio, marcarConciliado } from './cobros.mjs';
 
-export const VERSION = '7.6.1';
+export const VERSION = '7.8.2';
 const APP = path.join(RAIZ, 'app');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
 const LIMITE_CUERPO = 256 * 1024;
@@ -333,9 +333,24 @@ export function crearServidor({ archivoConfig, reloj, transporte, transporteErp,
         const x = p.fiscal?.clave ? p.fiscal : cierre?.pagos?.includes(p.id) ? cierre : p.fiscal;
         filas.push({mesaId:t.id, mesa:(t.kind === 'quick' ? 'Venta ' : 'Mesa ') + t.number, cliente:t.customer, p, x, fecha,
           documento:x?.clave ? vistaPublica(consulta?.leer(x.clave)) : null,
+          bloqueoMedio:p.revocadoAt||!vivos.has(t.id)?'Cobro revocado o histórico':motivoEditarMedio(t,p,caja,registro,emisorActual),
+          conciliable:!p.revocadoAt&&!t.saleVoid&&p.mode!=='reversal'&&p.amount>0&&p.method!=='interno',
           bloqueo:p.revocadoAt ? 'Ya revocado' : !vivos.has(t.id) ? 'Cobro histórico' : motivoRevocacion(t,p,caja,registro,pos.tables,emisorActual)});
       }
       return responder(res, 200, {cobros:filas});
+    }
+    if (['/conciliar-cobro','/cambiar-medio-cobro'].includes(ruta) && req.method === 'POST') {
+      if (quien.rol !== 'caja') return responder(res,403,{error:'Sólo desde la caja.'});
+      const b=await leerCuerpo(req),pos=posVivo(),caja=cajaViva();
+      let t=pos.tables.find(t=>t.id===b.mesaId),dia=null;
+      if(!t && ruta==='/conciliar-cobro') for(const d of historial.dias()) {const h=historial.leerDia(d);t=h?.tables?.find(t=>t.id===b.mesaId);if(t){dia=d;break;}}
+      const p=t?.payments?.find(p=>p.id===b.pagoId);
+      if(!p)return responder(res,409,{error:'Cobro no disponible. Actualiza el listado.'});
+      const responsable=b.responsable || (caja?.sessions??[]).find(s=>s.status==='open')?.operator || 'Caja';
+      const args={...b,t,p,caja,registro:emisor?.registro,emisorActual:emisor?.emisorActual(),responsable,ahora:(reloj?reloj():new Date()).toISOString()};
+      const cambio=ruta==='/conciliar-cobro'?marcarConciliado(args):cambiarMedio({...args,responsable:b.responsable});
+      if(cambio){if(dia)historial.agregar(dia,{tables:[t]});else servicio.escribir({cambios:{[CLAVES.pos]:JSON.stringify(pos)},esperado:{[CLAVES.pos]:servicio.filas[CLAVES.pos]?.rev??0}},{rol:'servidor'});}
+      return responder(res,200,{p});
     }
     if (ruta === '/revocar-cobro' && req.method === 'POST') {
       if (quien.rol !== 'caja') return responder(res, 403, {error:'Sólo desde la caja.'});

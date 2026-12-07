@@ -1,0 +1,17 @@
+LA LADERA POS · ACTUALIZACIÓN 7.8.0 (desde 7.7.0)
+
+Instalación:
+1. Preferentemente cierra caja y turno; respalda los datos y la configuración persistente.
+2. Cierra POS, KDS y servidor local. Extrae este ZIP en la carpeta actual del POS (reemplaza archivos).
+3. Usa el mismo INICIAR-POS-IMPRESION-DIRECTA-v2.cmd que ya funciona. No se reemplaza en este ZIP.
+4. Recarga todas las pantallas, y verifica v7.8.0 en el menú.
+
+Novedades:
+- Cobros y boletas y Cajas y turnos > Cobros del turno: columna Conciliado para cobros comerciales.
+- Conciliación manual, reversible y persistente; también para cobros archivados. Filtros de conciliación en Cobros y boletas. CSV de cobros del turno incluye el estado.
+- Medio de pago editable entre Getnet, MercadoPago, Efectivo y Transferencia en la caja abierta. Se exige motivo y responsable. Si estaba conciliado, vuelve a pendiente. Se conserva la auditoría y se recalculan los totales de la caja. No se modifica la intención tributaria original, el documento, el importe ni la propina.
+- Las cajas cerradas mantienen sus cuadraturas y envíos al ERP intactos. No se corrige su medio de pago desde esta versión. Para cambiar entre venta y consumo interno, revocar antes de emitir y registrar nuevamente la cuenta. No se permite revocar boletas emitidas ni pagos con incidencias fiscales no resueltas.
+- Registrar cobro y emitir boleta son dos pasos. En el detalle de la cuenta, Cambiar medio / Revocar cobro abre el registro correspondiente antes de emitir. No devuelve dinero ni modifica una transacción bancaria.
+- En cobro Por productos, Imprimir subcuenta imprime únicamente las unidades elegidas, subtotal, propina seleccionada y total. No registra dinero ni emite boleta. Usa la impresión directa de precuenta existente.
+
+Pruebas: npm test (38 pruebas) y comprobación de sintaxis JavaScript. La prueba visual en Chromium fue bloqueada por las restricciones de navegación local del entorno. Validar una subcuenta en la impresora térmica de caja. No se emitieron boletas reales ni se modificaron datos de producción.

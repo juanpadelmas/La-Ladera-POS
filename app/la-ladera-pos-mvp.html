@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#28312b">
-  <title>La Ladera · POS de mesas v7.6.0</title>
+  <title>La Ladera · POS de mesas v7.8.2</title>
   <style>
 /* v5: compact state of each station below global status */
 .station-flags{display:flex;flex-wrap:wrap;gap:5px;min-height:18px}
@@ -184,9 +184,14 @@
     .payment-top small{display:block;color:var(--muted);font-size:10px}
     .payment-top strong{font-size:15px;font-variant-numeric:tabular-nums}
     .payment-top strong.pending{color:#a04a35}
-    .payment-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#f3f4ef;border-radius:10px;margin-bottom:15px}
-    .payment-modes button{background:transparent;border:0;border-radius:7px;min-height:40px;padding:6px 4px;font-size:12px;font-weight:800}
-    .payment-modes button.active{background:#fff;box-shadow:0 2px 7px #1f2c1f18}
+    .payment-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:3px;background:transparent;border-radius:10px;margin-bottom:15px}
+    .payment-modes button{background:var(--mode-bg);color:var(--mode-ink);border:2px solid var(--mode-border);border-radius:9px;min-height:48px;padding:8px 4px;font-size:13px;font-weight:800;transition:background .15s,box-shadow .15s}
+    .payment-modes [data-payment-mode="amount"]{--mode-bg:#e3edf7;--mode-ink:#24486c;--mode-border:#9bb7d2;--mode-active:#315e89}
+    .payment-modes [data-payment-mode="products"]{--mode-bg:#e5f1e6;--mode-ink:#245738;--mode-border:#a0c3a9;--mode-active:#326b4a}
+    .payment-modes [data-payment-mode="split"]{--mode-bg:#f9ead6;--mode-ink:#75461f;--mode-border:#d9b28b;--mode-active:#955622}
+    .payment-modes button:hover{border-color:var(--mode-active)}
+    .payment-modes button.active{background:var(--mode-active);color:#fff;border-color:var(--mode-active);box-shadow:0 2px 6px #1f2c1f30,inset 0 0 0 1px #ffffff60}
+    .payment-modes button.active::before{content:"✓ ";font-weight:900}
     .payment-message{font-size:12px;color:#56655d;background:#f3f7f5;border-radius:8px;padding:10px 12px;margin:10px 0}
     .payment-message p{margin:3px 0 0}
     .payment-shortcuts{display:flex;gap:8px;margin-top:8px}
@@ -325,7 +330,7 @@ body.has-drawer{overflow:hidden}
 @container pos-work (max-width:710px){.drawer-content .columns{grid-template-columns:minmax(0,1fr)}}
 @media(min-width:561px) and (max-width:1120px){.service-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:920px){.head{flex-wrap:wrap}.head-right{width:100%;justify-content:space-between}.head-right>.metric{flex:1}.layout>.sidebar{padding:16px}}
-@media(max-width:560px){.app{padding:11px 10px 28px}.head h1{font-size:21px}.head .metric{min-width:0;padding:6px 9px}.head .metric strong{font-size:14px}.head .metric span{font-size:10px}.head-right{flex-wrap:wrap}.head-right .btn{font-size:11px;padding:8px}.top-more>summary{font-size:11px}.board-upper{margin-bottom:18px}.board-operations{width:100%}.board-operations .btn{flex:1}.board-actions{width:100%}.board-actions .btn{flex:1}.board-title-right{width:100%}.board-title .table-search{width:auto;flex:1;min-width:140px}.service-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.service-tile{min-height:101px;padding:12px 9px}.service-number{font-size:25px}.service-customer{font-size:10px}.service-flags{top:9px;right:7px}.tiny-station{width:18px;height:18px;font-size:10px}.drawer{width:100vw;border-radius:0}.drawer-content .workspace{padding:14px}.sidebar .view-switch{width:100%}.sidebar .view-switch button{flex:1;font-size:10px;padding:9px 8px}.board-config{font-size:11px;padding:7px}}
+@media(max-width:560px){.app{padding:11px 10px 28px}.head h1{font-size:21px}.head .metric{min-width:0;padding:6px 9px}.head .metric strong{font-size:14px}.head .metric span{font-size:10px}.head-right{flex-wrap:wrap}.head-right .btn{font-size:11px;padding:8px}.top-more>summary{font-size:11px}.board-upper{margin-bottom:18px}.board-actions{width:100%}.board-actions .btn{flex:1}.board-title-right{width:100%;display:grid;grid-template-columns:minmax(0,1fr) repeat(4,44px);gap:6px;align-items:center}.board-title .table-search{grid-column:1/2;width:100%;min-width:0}.board-operations{display:contents}.board-config,.board-operations .btn,.menu-btn{width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center}.board-config .btn-text,.board-operations .btn .btn-text{display:none}.board-config .btn-icon,.board-operations .btn .btn-icon{font-size:17px;line-height:1}.service-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.service-tile{min-height:101px;padding:12px 9px}.service-number{font-size:25px}.service-customer{font-size:10px}.service-flags{top:9px;right:7px}.tiny-station{width:18px;height:18px;font-size:10px}.drawer{width:100vw;border-radius:0}.drawer-content .workspace{padding:14px}.sidebar .view-switch{width:100%}.sidebar .view-switch button{flex:1;font-size:10px;padding:9px 8px}.board-config{font-size:11px}}
 @media(max-width:360px){.service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* v7.2 */
@@ -335,6 +340,15 @@ body.has-drawer{overflow:hidden}
 #selection-bar:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#eef4ff;border:1px solid #9ab5e1;padding:12px;border-radius:10px;margin:12px 0;position:sticky;top:0;z-index:3}#selection-text{flex:1;min-width:180px}.service-tile.pick-origin{outline:4px solid #2563eb;outline-offset:-4px}.service-tile.pick-target{outline:4px solid #16a34a;outline-offset:-4px}.list-heading,.list-entry{display:grid;grid-template-columns:minmax(0,2fr) minmax(65px,1fr) minmax(80px,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #e1e5de;font-size:13px}.list-heading{font-weight:800}.list-entry .service-tile{min-height:48px;padding:8px;display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}.list-entry .service-number{font-size:20px}.list-entry .service-customer{font-size:14px}.list-entry .service-flags{margin:0;padding:0}.list-entry>span{overflow-wrap:anywhere}
 #send-dock:not([hidden]){padding:9px 16px max(9px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #d7ded9}
 #send-feedback:not(:empty){padding:9px 16px;background:#e5f5e9;color:#18562d;font-weight:700}
+.table-notes-panel{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.table-notes-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.table-notes-head strong{font-size:13px}
+.table-notes-status{font-size:11px;font-weight:800;color:#6a746b}
+.table-notes-input{width:100%;min-height:110px;resize:vertical;border:1px solid #d7dcd5;border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink);font:inherit;line-height:1.4}
+.table-notes-input:focus-visible{outline:3px solid #dbb28d;outline-offset:2px}
+.table-notes-input[readonly]{background:#f7f7f4;color:#667167}
+.table-notes-help{margin:0;font-size:11px;color:var(--muted)}
+@media(max-width:560px){.table-notes-input{min-height:96px}}
 
 .tiny-station.pickup{background:#d6f5d9;color:#17482d}
 @media(max-width:760px),(pointer:coarse){.drawer .quantity button,.drawer .line-icon-btn,.drawer .product-edit{min-width:44px;min-height:44px}.drawer .item-tools{gap:8px}}
@@ -557,6 +571,19 @@ body.has-drawer{overflow:hidden}
  .board-operations{grid-template-columns:minmax(0,1fr)}
  .board-operations .btn,.board-actions .btn{padding:6px 7px;font-size:11px}
 }
+@media(max-width:560px){
+ .board-title-right{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,44px);align-items:center;gap:6px;width:100%;flex:1 1 100%}
+ .board-title .table-search{grid-column:1/2;width:100%;min-width:0;flex:initial}
+ .board-operations{display:contents;width:auto}
+ .board-config,.board-operations .btn,.menu-btn{width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center}
+ .board-config .btn-text,.board-operations .btn .btn-text{display:none}
+ .board-config .btn-icon,.board-operations .btn .btn-icon{font-size:17px;line-height:1}
+}
+@media(max-width:380px){
+ .board-title-right{grid-template-columns:minmax(0,1fr) repeat(4,40px);gap:5px}
+ .board-config,.board-operations .btn,.menu-btn{width:40px;min-width:40px;height:40px}
+}
+
 /* Teléfonos de garzones: tomar pedidos sí; cobro, boletas, caja, carta y administración, sólo en la caja. */
 html[data-rol="dispositivo"] :is(#erp-btn,#erp-strip,#cash-strip,#fiscal-strip,#fiscal-btn,#cash-btn,#sales-btn,#telefonos-btn,#impresoras-btn,#categorias-btn,#backup-save,#backup-load,#save-master-btn,#load-master-btn,#export-btn,.board-admin,#board-config-btn,.product-edit,[data-action="new-product"],[data-action="load-catalog"],[data-action="pay"],[data-action="close-free"],[data-action="print-check"],.fiscal-bloque,#payment-print-check){display:none!important}
 html[data-rol="dispositivo"] details:has([data-action="void-sale"]){display:none!important}
@@ -759,7 +786,7 @@ html[data-rol="dispositivo"] .menu-seccion.solo-caja{display:none!important}
 <div class="app">
   <!-- Pantalla completa: resumen, estado de caja y boletas, y herramientas viven en el menú. -->
   <dialog id="menu-dialog" class="menu-panel" aria-label="Menú del POS">
-    <div class="menu-head"><div><strong>La Ladera · POS</strong><small id="menu-subtitulo">v7.6.1 · cobros y carta rápida</small></div><button type="button" class="close" data-close="menu-dialog" aria-label="Cerrar menú">×</button></div>
+    <div class="menu-head"><div><strong>La Ladera · POS</strong><small id="menu-subtitulo">v7.8.2 · cobros y carta rápida</small></div><button type="button" class="close" data-close="menu-dialog" aria-label="Cerrar menú">×</button></div>
     <div class="menu-metrics"><div class="metric"><strong id="metric-open">0</strong><span>Abiertas</span></div><div class="metric outstanding"><strong id="metric-outstanding">$0</strong><span>Por cobrar</span></div><div class="metric"><strong id="metric-paid">0</strong><span>Cerradas</span></div><div class="metric"><strong id="metric-total">$0</strong><span>Cobrado</span></div></div>
     <!-- Secciones por frecuencia de uso: turno y caja, boletas, pantallas KDS, reportes, carta, equipos y respaldos. -->
     <section class="menu-seccion solo-caja" id="menu-sec-turno" aria-labelledby="menu-h-turno"><h3 id="menu-h-turno">Turno y caja</h3>
@@ -786,7 +813,7 @@ html[data-rol="dispositivo"] .menu-seccion.solo-caja{display:none!important}
   <main class="layout" id="main-layout">
     <section class="panel sidebar" aria-label="Tablero de mesas">
       <div class="board-upper"></div>
-      <div class="board-title"><div class="board-title-main"><div class="eyebrow">PLANO DE SERVICIO</div><h2>Mesas</h2></div><div class="board-title-right"><input id="table-search" class="table-search" type="search" autocomplete="off" placeholder="Buscar mesa o cliente…" aria-label="Buscar mesas por número o cliente"/><button class="btn board-config" id="board-config-btn" type="button">⚙ Sectores</button><div class="board-operations"><button class="btn" id="board-move-btn" type="button">⇄ Cambiar mesa</button><button class="btn" id="board-merge-btn" type="button">⊕ Fusionar mesas</button></div><button class="menu-btn" id="menu-btn" type="button" aria-label="Abrir menú" aria-haspopup="dialog" aria-controls="menu-dialog"><span aria-hidden="true">☰</span><span class="menu-badge" id="menu-badge" hidden></span></button></div></div>
+      <div class="board-title"><div class="board-title-main"><div class="eyebrow">PLANO DE SERVICIO</div><h2>Mesas</h2></div><div class="board-title-right"><input id="table-search" class="table-search" type="search" autocomplete="off" placeholder="Buscar mesa o cliente…" aria-label="Buscar mesas por número o cliente"/><button class="btn board-config" id="board-config-btn" type="button" aria-label="Configurar sectores" title="Configurar sectores"><span class="btn-icon" aria-hidden="true">⚙</span><span class="btn-text">Sectores</span></button><div class="board-operations"><button class="btn" id="board-move-btn" type="button" aria-label="Cambiar mesa" title="Cambiar mesa"><span class="btn-icon" aria-hidden="true">⇄</span><span class="btn-text">Cambiar mesa</span></button><button class="btn" id="board-merge-btn" type="button" aria-label="Fusionar mesas" title="Fusionar mesas"><span class="btn-icon" aria-hidden="true">⊕</span><span class="btn-text">Fusionar mesas</span></button></div><button class="menu-btn" id="menu-btn" type="button" aria-label="Abrir menú" aria-haspopup="dialog" aria-controls="menu-dialog"><span aria-hidden="true">☰</span><span class="menu-badge" id="menu-badge" hidden></span></button></div></div>
       <div class="turno-aviso" id="turno-aviso" role="status" hidden></div><div class="turno-aviso alerta" id="impresion-aviso" role="status" hidden></div><div class="board-tabs-bar"><div class="view-switch" role="tablist" aria-label="Vista de mesas" id="board-tabs"></div><div class="board-actions"><div class="layout-switch" role="group" aria-label="Formato del tablero"><button type="button" id="layout-items" data-layout="items" aria-pressed="true" title="Ver como fichas">▦ Fichas</button><button type="button" id="layout-lista" data-layout="lista" aria-pressed="false" title="Ver como lista">☰ Lista</button></div><div class="zoom-switch" role="group" aria-label="Tamaño de las fichas"><button type="button" id="zoom-menos" aria-label="Fichas más pequeñas" title="Fichas más pequeñas">−</button><span id="zoom-valor" aria-live="polite">100%</span><button type="button" id="zoom-mas" aria-label="Fichas más grandes" title="Fichas más grandes">＋</button></div><button class="btn" id="board-virtual-btn" type="button">＋ Mesa virtual</button><button class="btn" id="new-table-btn" type="button" hidden>Nueva</button></div></div>
       <div id="selection-bar" hidden><strong id="selection-text"></strong><button id="selection-confirm" class="btn btn-accent" disabled>Confirmar</button><button id="selection-cancel" class="btn">Cancelar</button></div><div id="list-board" hidden></div><div id="zone-board"></div>
       <div id="virtual-board" hidden></div>
@@ -802,7 +829,7 @@ html[data-rol="dispositivo"] .menu-seccion.solo-caja{display:none!important}
 <div id="aviso-pos" role="status" aria-live="polite" hidden></div>
 <input type="file" hidden accept=".json" id="backup-file"><input id="master-input" type="file" accept=".json,application/json" hidden aria-label="Archivo de maestro de productos"><dialog id="table-dialog"><form class="dialog-inner" id="table-form"><div class="dialog-header"><div><h2 id="table-dialog-title">Preparar nueva mesa</h2><p class="dialog-desc">No se abrirá ni quedará guardada hasta confirmar sus primeros productos.</p></div><button type="button" class="close" data-close="table-dialog" aria-label="Cerrar">×</button></div><div class="dialog-fields"><input id="new-table-number" type="hidden"><div class="field"><label for="new-table-customer">Cliente (opcional)</label><input id="new-table-customer" placeholder="Ej. Familia González" maxlength="80" autocomplete="off"></div></div><div class="error" id="table-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn" data-close="table-dialog">Cancelar</button><button type="submit" class="btn btn-accent">Elegir productos →</button></div></form></dialog>
 <dialog id="name-dialog"><form class="dialog-inner" id="name-form"><div class="dialog-header"><div><h2 id="name-dialog-title">Nombre de la mesa</h2><p class="dialog-desc">Cliente o referencia. Opcional.</p></div><button type="button" class="close" data-close="name-dialog" aria-label="Cerrar">×</button></div><div class="dialog-fields"><div class="field"><label for="name-input">Nombre</label><input id="name-input" maxlength="80" placeholder="Ej. Familia González" autocomplete="off"></div></div><div class="error" id="name-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn" data-close="name-dialog">Cancelar</button><button type="submit" class="btn btn-accent">Guardar nombre</button></div></form></dialog>
-<dialog id="sectors-dialog"><form class="dialog-inner" id="sectors-form"><div class="dialog-header"><div><h2>Configurar sectores</h2><p class="dialog-desc">Define cuántas mesas hay en cada sector. Modificar la cuadrícula no borra cuentas ni historiales.</p></div><button type="button" class="close" data-close="sectors-dialog" aria-label="Cerrar">×</button></div><div id="sector-settings"></div><div class="error" id="sector-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn" data-close="sectors-dialog">Cancelar</button><button class="btn btn-accent" type="submit">Guardar sectores</button></div></form></dialog>
+<dialog id="sectors-dialog"><form class="dialog-inner" id="sectors-form"><div class="dialog-header"><div><h2>Configurar sectores</h2><p class="dialog-desc">Define cuántas mesas hay en cada sector. Modificar la cuadrícula no borra cuentas ni historiales.</p></div><button type="button" class="close" data-close="sectors-dialog" aria-label="Cerrar">×</button></div><div id="sector-settings"></div><button type="button" class="btn" id="sector-add">＋ Agregar sector</button><div class="error" id="sector-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn" data-close="sectors-dialog">Cancelar</button><button class="btn btn-accent" type="submit">Guardar sectores</button></div></form></dialog>
 <dialog id="impresoras-dialog" class="dialog-ancho" aria-labelledby="impresoras-titulo"><div class="dialog-inner"><div class="dialog-header"><div><h2 id="impresoras-titulo">🖨 Impresoras y comandas</h2><p class="dialog-desc">El KDS recibe siempre todos los pedidos. Además, cada categoría activada imprime su comanda en papel al confirmar el pedido, también los que vienen de los teléfonos.</p></div><button type="button" class="close" data-close="impresoras-dialog" aria-label="Cerrar">×</button></div>
 <div class="dialog-fields"><div id="imp-impresoras"></div><h3 class="conf-h">Comanda impresa por categoría</h3><div class="conf-lista" id="imp-categorias"></div><p class="hint">¿Falta una categoría, como Pizzería? <button type="button" class="btn" id="imp-ir-categorias">▦ Administrar categorías</button></p><h3 class="conf-h">Comandas recientes</h3><div id="imp-recientes"></div></div>
 <div class="error" id="imp-error" role="alert"></div><div class="dialog-footer"><button type="button" class="btn btn-accent" data-close="impresoras-dialog">Listo</button></div></div></dialog>
@@ -833,6 +860,7 @@ html[data-rol="dispositivo"] .menu-seccion.solo-caja{display:none!important}
 <script src="almacenamiento.js"></script>
 <script src="estaciones.js"></script>
 <script src="fiscal-calculo.js"></script>
+<script src="cobros-ui.js"></script>
 <script src="fiscal.js"></script>
 <script src="telefonos.js"></script>
 <script src="comandas.js"></script>
@@ -883,11 +911,20 @@ Ladera.start(async ()=>{
   const defaultSectors=()=>({interior:{large:3,small:3,regular:0},exterior:{large:3,small:3,regular:0},fogon:{large:0,small:0,regular:6}});
   const sectorNames={interior:'Comedor',exterior:'Exterior',fogon:'Fogón'};
   const sectorPrefixes={interior:'C',exterior:'E',fogon:'F'};
-  const areaNames=['interior','exterior','fogon'];
+  let areaNames=[];
   const cleanSectorCount=n=>Number.isSafeInteger(Number(n))?Math.min(40,Math.max(0,Number(n))):0;
-  const storedSectors=readJSON(SECTORS_KEY,null);
-  let sectors=defaultSectors();
-  if(storedSectors&&typeof storedSectors==='object')for(const area of areaNames){const s=storedSectors[area];if(s&&typeof s==='object')for(const kind of ['large','small','regular'])sectors[area][kind]=cleanSectorCount(s[kind]);}
+  function normalizeSectors(raw){
+    const base=defaultSectors(),out={};
+    for(const [id,v] of Object.entries({...base,...(raw||{})})){
+      if(!/^(interior|exterior|fogon|s-[a-z0-9-]+)$/.test(id)||!v||typeof v!=='object')continue;
+      const name=String(v.name||sectorNames[id]||id).trim(),prefix=String(v.prefix||sectorPrefixes[id]||'').toUpperCase();
+      if(!name||!/^[A-Z]{1,5}$/.test(prefix)||prefix==='M')continue;
+      out[id]={name,prefix,order:Number.isFinite(v.order)?v.order:Object.keys(out).length,large:cleanSectorCount(v.large),small:cleanSectorCount(v.small),regular:cleanSectorCount(v.regular)};
+    }
+    return out;
+  }
+  function applySectors(raw){sectors=normalizeSectors(raw);areaNames=Object.keys(sectors).sort((a,b)=>sectors[a].order-sectors[b].order);for(const a of areaNames){sectorNames[a]=sectors[a].name;sectorPrefixes[a]=sectors[a].prefix;}}
+  let sectors;applySectors(readJSON(SECTORS_KEY,null));
   let pickSource=null,pickTarget=null,pickLabel='',viewMode='todas',drawerOpen=false,operationMode=null,relocateSourceId=null,directDrinks=false;
   let selectedId=null;
   let draftTable=null,draftItems=[],customerValue='',searchTerm='',tableSearch='',tablesExpanded=false,editingProductId=null;
@@ -903,7 +940,7 @@ Ladera.start(async ()=>{
     try {await Ladera.write(changes,guard);}
     catch(err){
       state=readJSON(POS_KEY,empty());
-      sectors=readJSON(SECTORS_KEY,defaultSectors());
+      applySectors(readJSON(SECTORS_KEY,defaultSectors()));
       if(beforeEdit)({draftTable,draftItems,selectedId,drawerOpen,customerValue,directDrinks}=beforeEdit);
       render();
       throw err;
@@ -991,7 +1028,9 @@ Ladera.start(async ()=>{
   const paidBase=t=>t?.paidAt&&!payRecords(t).length?total(t):payRecords(t).reduce((n,x)=>n+(Number(x.amount)||0),0);
   const paidTips=t=>payRecords(t).reduce((n,x)=>n+(Number(x.tip)||0),0);
   const balance=t=>Math.max(0,total(t)-paidBase(t));
-  const payMethodLabel={efectivo:'Efectivo',debito:'Débito',credito:'Crédito',transferencia:'Transferencia'};
+  const payMethodLabel={getnet:'Getnet',mercadopago:'MercadoPago',efectivo:'Efectivo',transferencia:'Transferencia',interno:'Consumo interno y mermas',debito:'Débito (histórico)',credito:'Crédito (histórico)'};
+  const nuevosMedios=['getnet','mercadopago','efectivo','transferencia','interno'];
+  const interno=t=>payRecords(t).some(p=>p.method==='interno'&&p.mode!=='reversal'&&p.amount>0)&&!t.saleVoid;
   const paidLineUnits=(t,id)=>payRecords(t).flatMap(x=>Array.isArray(x.allocations)?x.allocations:[]).filter(a=>a.lineId===id).reduce((n,a)=>n+(Number(a.qty)||0),0);
   const units=items=>items.reduce((s,i)=>s+i.qty,0);
   const openTables=()=>state.tables.filter(t=>!t.paidAt).sort((a,b)=>b.openedAt.localeCompare(a.openedAt));
@@ -1006,7 +1045,7 @@ Ladera.start(async ()=>{
     if(!exigirTurno())return false;
     if(!discardDraftIfNeeded())return false;
     // El garzón parte con el del teléfono o, en la caja, con el último elegido (o «Caja»).
-    draftTable={id:uid(),number,customer,presetId,kind,openedAt:null,paidAt:null,items:[],...(area?{area}:{}),...(kind==='quick'?{}:{openedBy:garzonPorDefecto()||usuarioActual()})};selectedId=null;drawerOpen=true;draftItems=[];customerValue=customer;searchTerm='';directDrinks=false;render();return true;
+    draftTable={id:uid(),number,customer,presetId,kind,openedAt:null,paidAt:null,items:[],notes:'',...(area?{area}:{}),...(kind==='quick'?{}:{openedBy:garzonPorDefecto()||usuarioActual()})};selectedId=null;drawerOpen=true;draftItems=[];customerValue=customer;searchTerm='';directDrinks=false;render();return true;
   }
   function choosePreset(id){
     const p=presetList().find(x=>x.id===id);if(!p)return;
@@ -1062,7 +1101,7 @@ Ladera.start(async ()=>{
   // Cada pestaña se ve como fichas o como lista (preferencia de este dispositivo).
   let boardLayout=(()=>{try{return localStorage.getItem('laladera-vista-mesas')==='lista'?'lista':'items'}catch{return 'items'}})();
   function boardTabs(active,spots){
-    const sectores=areaNames.filter(a=>spots.some(p=>p.area===a));
+    const sectores=areaNames;
     const temporales=a=>active.filter(t=>esTemporal(t,a,spots)).length;
     const tabs=[{id:'todas',label:'Todas',n:active.length},{id:'virtual',label:'Virtuales',n:active.filter(esVirtual).length}]
       .concat(sectores.map(a=>({id:a,label:sectorNames[a],n:spots.filter(p=>p.area===a&&active.some(t=>atPreset(t,p))).length+temporales(a),total:spots.filter(p=>p.area===a).length+temporales(a)})))
@@ -1114,7 +1153,7 @@ Ladera.start(async ()=>{
     if(viewMode==='todas'){const reabiertas=active.filter(t=>quickSale(t)&&matchesTable(t,q));if(reabiertas.length)secciones.push(seccion('Ventas rápidas por cobrar',`${reabiertas.length} abierta(s)`,reabiertas.map(t=>({t,p:null})),''));}
     for(const area of areaNames){
       if(viewMode!=='todas'&&viewMode!==area)continue;
-      const todas=spots.filter(p=>p.area===area);if(!todas.length)continue;
+      const todas=spots.filter(p=>p.area===area);
       const zone=todas.filter(p=>{const t=active.find(t=>atPreset(t,p));return !q||p.number.toLocaleLowerCase('es').includes(q)||(t&&matchesTable(t,q));});
       // Mesas temporales del sector: aparecen mientras están abiertas.
       const temporales=active.filter(t=>esTemporal(t,area,todas));
@@ -1496,6 +1535,7 @@ Ladera.start(async ()=>{
   }
   function paymentTip(base){
     const p=paymentDraft;
+    if(p?.method==='interno')return 0;
     if(p?.tipMode==='10')return Math.round(base*.1);
     if(p?.tipMode==='custom')return /^\d+$/.test(p.tipCustom)?Number(p.tipCustom):NaN;
     return 0;
@@ -1512,40 +1552,42 @@ Ladera.start(async ()=>{
   function paymentPreviewUpdate(){
     const t=current(),p=paymentDraft;
     if(!t||!p)return;
-    const due=p.quickAction?sum(draftItems):balance(t),base=paymentAmount(),tip=paymentTip(base),valid=Number.isSafeInteger(base)&&base>0&&base<=due&&Number.isSafeInteger(tip)&&tip>=0&&tip<=1000000;
+    const due=p.quickAction?sum(draftItems):balance(t),base=paymentAmount(),tip=paymentTip(base),valid=(p.method!=='interno'||(base===due&&!payRecords(t).length&&p.mode==='amount'))&&Number.isSafeInteger(base)&&base>0&&base<=due&&Number.isSafeInteger(tip)&&tip>=0&&tip<=1000000;
     const amount=$('pay-base');if(amount)amount.textContent=money(base);
     const tipEl=$('pay-tip');if(tipEl)tipEl.textContent=Number.isFinite(tip)?money(tip):'Inválido';
-    const gross=$('pay-gross');if(gross)gross.textContent=Number.isFinite(tip)?money(base+tip):'—';
+    const gross=$('pay-gross');if(gross)gross.textContent=Number.isFinite(tip)?money(p.method==='interno'?0:base+tip):'—';
     const remaining=$('pay-after');if(remaining)remaining.textContent=money(Math.max(0,due-base));
     $('payment-save').disabled=!valid;
-    $('payment-save').textContent=p.quickAction?'Confirmar cobro y venta':base===due?(LaderaFiscal.activa()?'Cobrar saldo':'Cobrar y cerrar mesa'):'Registrar abono';
-    // v7.6: cobro y boleta en un paso cuando el pago salda la cuenta (o es venta rápida) con boleta 39.
-    const unPaso=LaderaFiscal.activa()&&valid&&(p.quickAction||base===due)&&(p.doc||LaderaFiscal.documentoPorDefecto(p.method))==='boleta39';
-    $('payment-save-emitir').hidden=!unPaso;$('payment-save-emitir').style.display=unPaso?'':'none';$('payment-save-emitir').disabled=!valid;
-    if(unPaso)$('payment-save').textContent=p.quickAction?'Sólo cobrar':'Sólo cobrar';
+    $('payment-save').textContent=p.quickAction?'Confirmar cobro y venta':base===due?(LaderaFiscal.activa()?'Registrar cobro':'Cobrar y cerrar mesa'):'Registrar abono';
+    const imprimir=$('payment-print-check');imprimir.textContent=p.mode==='products'?'▤ Imprimir subcuenta':'▤ Imprimir cuenta';imprimir.disabled=p.mode==='products'&&(!Number.isSafeInteger(base)||base<=0||base>due||!Number.isSafeInteger(tip)||tip<0||tip>1000000);
+    // v7.8: registrar primero; emitir sólo tras revisar el cobro.
+    $('payment-save-emitir').hidden=true;$('payment-save-emitir').style.display='none';$('payment-save-emitir').disabled=true;
+    if(p.method==='interno')$('payment-save').textContent='Registrar consumo interno y cerrar';
     const hint=$('pay-doc-hint');if(hint)hint.textContent=LaderaFiscal.textoCobro(p,valid&&base===due);
   }
   function renderPaymentBody(){
     const t=current(),p=paymentDraft;
     if(!t||!p)return;
     const due=p.quickAction?sum(draftItems):balance(t);
+    if(p.method==='interno'){p.mode='amount';p.amount=String(due);p.tipMode='0';}
     const plan=!p.quickAction&&t.splitPlan?.completed<t.splitPlan?.parts?t.splitPlan:null;
     const isQuick=!!p.quickAction;
-    const modes=isQuick?'':`<div class="payment-modes"><button type="button" class="${p.mode==='amount'?'active':''}" data-payment-mode="amount">Monto libre</button><button type="button" class="${p.mode==='products'?'active':''}" data-payment-mode="products">Por productos</button><button type="button" class="${p.mode==='split'?'active':''}" data-payment-mode="split">Partes iguales</button></div>`;
+    const modes=isQuick||p.method==='interno'?'':`<div class="payment-modes"><button type="button" class="${p.mode==='amount'?'active':''}" aria-pressed="${p.mode==='amount'}" data-payment-mode="amount">Monto libre</button><button type="button" class="${p.mode==='products'?'active':''}" aria-pressed="${p.mode==='products'}" data-payment-mode="products">Por productos</button><button type="button" class="${p.mode==='split'?'active':''}" aria-pressed="${p.mode==='split'}" data-payment-mode="split">Partes iguales</button></div>`;
     let entry='';
-    if(isQuick)entry='<p class="payment-message">El total de esta venta rápida se cobrará ahora. La comida se enviará siempre a Cocina.</p>';
+    if(p.method==='interno')entry='<p class="payment-message">Se registra el valor total de esta cuenta, sin pago. Si ya tiene abonos, usa otra cuenta para consumo interno.</p>';
+    else if(isQuick)entry='<p class="payment-message">El total de esta venta rápida se cobrará ahora. La comida se enviará siempre a Cocina.</p>';
     else if(p.mode==='amount')entry=`<div class="field"><label for="pay-amount">Monto de consumo a cobrar (CLP)</label><input id="pay-amount" type="number" min="1" step="1" max="${due}" inputmode="numeric" value="${esc(p.amount)}"></div><div class="payment-shortcuts"><button type="button" data-payment-action="all">Saldo completo</button><button type="button" data-payment-action="half">Mitad del saldo</button></div>`;
     else if(p.mode==='products')entry=`<p class="payment-message">Selecciona las unidades que pagará esta persona. Si ya hay abonos de monto libre, comprueba que la selección no exceda el saldo.</p><div class="payment-products">${paymentProducts(t)}</div>`;
     else if(plan)entry=`<div class="payment-message"><strong>División iniciada: ${plan.parts} partes.</strong><p>Vas a registrar la parte ${plan.completed+1} de ${plan.parts}, calculada al iniciar esta división. Para salir de la división puedes usar otro tipo de cobro.</p></div>`;
     else entry=`<div class="field"><label for="pay-parts">Dividir el saldo en</label><select id="pay-parts">${Array.from({length:11},(_,i)=>i+2).map(n=>`<option value="${n}" ${n===p.parts?'selected':''}>${n} partes</option>`).join('')}</select></div><p class="payment-message">Registra una parte ahora. Las siguientes mantendrán el mismo importe, ajustando los pesos de redondeo.</p>`;
     $('payment-title').textContent=isQuick?'Cobrar venta rápida':`Cobrar ${tableTitle(t)}`;
-    $('payment-body').innerHTML=`<div class="payment-top"><div><small>Total confirmado</small><strong>${money(isQuick?due:total(t))}</strong></div><div><small>Ya cobrado</small><strong>${money(isQuick?0:paidBase(t))}</strong></div><div><small>Saldo actual</small><strong class="pending">${money(due)}</strong></div></div>${modes}${entry}<div class="payment-fields"><div class="field"><label for="pay-method">Medio de pago</label><select id="pay-method">${Object.entries(payMethodLabel).map(([id,label])=>`<option value="${id}" ${p.method===id?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="pay-tip-mode">Propina</label><select id="pay-tip-mode"><option value="10" ${p.tipMode==='10'?'selected':''}>Sugerida 10% del pago</option><option value="0" ${p.tipMode==='0'?'selected':''}>Sin propina</option><option value="custom" ${p.tipMode==='custom'?'selected':''}>Monto personalizado</option></select></div></div><div class="field" id="pay-tip-custom-wrap" ${p.tipMode!=='custom'?'hidden':''}><label for="pay-custom-tip">Propina en pesos</label><input id="pay-custom-tip" type="number" min="0" max="1000000" step="1" inputmode="numeric" value="${esc(p.tipCustom)}"></div><div class="payment-result"><div><span>Consumo a cobrar</span><strong id="pay-base"></strong></div><div><span>Propina (separada de venta)</span><strong id="pay-tip"></strong></div><div class="payment-gross"><span>Recibir en total</span><strong id="pay-gross"></strong></div><div><span>Saldo después del cobro</span><strong id="pay-after"></strong></div></div>${LaderaFiscal.seccionCobro(p)}${LaderaFiscal.activa()?'':'<p class="small-note">Se registra el pago recibido, pero no se cobra la tarjeta ni se emite documento tributario. Cocina y Bar siguen operando independientemente.</p>'}`;
+    $('payment-body').innerHTML=`<div class="payment-top"><div><small>Total confirmado</small><strong>${money(isQuick?due:total(t))}</strong></div><div><small>Ya cobrado</small><strong>${money(isQuick?0:paidBase(t))}</strong></div><div><small>Saldo actual</small><strong class="pending">${money(due)}</strong></div></div>${modes}${entry}<div class="payment-fields"><div class="field"><label for="pay-method">Medio de pago</label><select id="pay-method">${nuevosMedios.map(id=>[id,payMethodLabel[id]]).map(([id,label])=>`<option value="${id}" ${p.method===id?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="pay-tip-mode">Propina</label><select id="pay-tip-mode"><option value="10" ${p.tipMode==='10'?'selected':''}>Sugerida 10% del pago</option><option value="0" ${p.tipMode==='0'?'selected':''}>Sin propina</option><option value="custom" ${p.tipMode==='custom'?'selected':''}>Monto personalizado</option></select></div></div><div class="field" id="pay-tip-custom-wrap" ${p.tipMode!=='custom'?'hidden':''}><label for="pay-custom-tip">Propina en pesos</label><input id="pay-custom-tip" type="number" min="0" max="1000000" step="1" inputmode="numeric" value="${esc(p.tipCustom)}"></div><div class="payment-result"><div><span>Consumo a cobrar</span><strong id="pay-base"></strong></div><div><span>Propina (separada de venta)</span><strong id="pay-tip"></strong></div><div class="payment-gross"><span>Recibir en total</span><strong id="pay-gross"></strong></div><div><span>Saldo después del cobro</span><strong id="pay-after"></strong></div></div>${LaderaFiscal.seccionCobro(p)}${LaderaFiscal.activa()?'':'<p class="small-note">Se registra el pago recibido, pero no se cobra la tarjeta ni se emite documento tributario. Cocina y Bar siguen operando independientemente.</p>'}`;
     $('payment-desc').textContent=LaderaFiscal.activa()?'Registra el pago recibido. Luego emites e imprimes la boleta. La propina no entra en la boleta.':'Registra el pago recibido. Este POS no procesa dinero ni emite boletas.';
-    $('payment-print-check').hidden=isQuick;
+    $('payment-print-check').hidden=isQuick||p.method==='interno';if(p.method==='interno'){$('payment-title').textContent='Registrar consumo interno y mermas';$('payment-desc').textContent='Registro sin ingreso de dinero ni boleta. Usa una cuenta exclusiva para consumo interno o merma.';$('pay-tip-mode').disabled=true;}
     paymentPreviewUpdate();
   }
   // v7.6: el cobro parte con el último medio usado en este navegador (débito si no hay).
-  const ultimoMedio=()=>{try{const m=localStorage.getItem('laladera-ultimo-medio');return Object.hasOwn(payMethodLabel,m)?m:'debito';}catch{return 'debito';}};
+  const ultimoMedio=()=>{try{const m=localStorage.getItem('laladera-ultimo-medio');return nuevosMedios.includes(m)&&m!=='interno'?m:'getnet';}catch{return 'getnet';}};
   function openPaymentDialog(t,quickAction=null){
     if(!t||t.paidAt||quickAction&&!quickSale(t)||!quickAction&&(isDraft()||draftItems.length)||!quickAction&&balance(t)<=0)return;
     paymentDraft={tableId:t.id,quickAction,mode:!quickAction&&t.splitPlan?.completed<t.splitPlan?.parts?'split':'amount',amount:String(quickAction?sum(draftItems):balance(t)),parts:2,selected:{},method:ultimoMedio(),tipMode:'10',tipCustom:'0',doc:null,docNote:''};
@@ -1562,7 +1604,8 @@ Ladera.start(async ()=>{
     const due=p.quickAction?sum(draftItems):balance(t),amount=paymentAmount(),tip=paymentTip(amount);
     if(!Number.isSafeInteger(amount)||amount<=0||amount>due)throw Error(`El monto debe ser mayor que cero y no superar el saldo (${money(due)}).`);
     if(!Number.isSafeInteger(tip)||tip<0||tip>1000000)throw Error('La propina debe estar entre $0 y $1.000.000.');
-    if(!Object.hasOwn(payMethodLabel,p.method))throw Error('Selecciona un medio de pago válido.');
+    if(!nuevosMedios.includes(p.method))throw Error('Selecciona un medio de pago válido.');
+    if(p.method==='interno'&&(amount!==due||payRecords(t).length||p.mode!=='amount'))throw Error('El consumo interno debe cerrar la cuenta completa, sin abonos anteriores.');
     const allocations=p.mode==='products'&&!p.quickAction?Object.entries(p.selected).filter(([,qty])=>qty>0).map(([lineId,qty])=>({lineId,qty})):[];
     for(const a of allocations){const i=t.items.find(i=>i.id===a.lineId);if(!i||!Number.isSafeInteger(a.qty)||a.qty<1||a.qty>i.qty-paidLineUnits(t,a.lineId))throw Error('La selección por productos cambió. Vuelve a revisarla.');}
     const now=new Date().toISOString();
@@ -1590,15 +1633,10 @@ Ladera.start(async ()=>{
       if(balance(t)===0){t.splitPlan=null;if(cierre)t.fiscalCierre=cierre;cerrarOEsperarBoleta(t,now);}
       await save();
     }
-    try{localStorage.setItem('laladera-ultimo-medio',p.method);}catch{}
+    try{if(p.method!=='interno')localStorage.setItem('laladera-ultimo-medio',p.method);}catch{}
     paymentDraft=null;$('payment-dialog').close();render();
     LaderaFiscal.despuesDeGuardar(payment,t.fiscalCierre===cierre?cierre:null);
     // Segundo paso: «Emitir e imprimir boleta» queda fijo al pie de la cuenta.
-    // v7.6: con «Cobrar y emitir boleta» ese paso se hace de inmediato.
-    if(p.emitirAhora){
-      const x=[t.fiscalCierre===cierre?cierre:null,payment.fiscal].find(f=>f?.clave&&f.documento==='boleta39');
-      if(x)LaderaFiscal.emitirEImprimir(x.clave);
-    }
   }
   $('payment-body').addEventListener('click',e=>{
     const mode=e.target.closest('[data-payment-mode]');
@@ -1623,7 +1661,7 @@ Ladera.start(async ()=>{
     paymentPreviewUpdate();
   });
   $('payment-body').addEventListener('change',e=>{
-    if(e.target.id==='pay-method'){paymentDraft.method=e.target.value;if(LaderaFiscal.activa()&&!paymentDraft.docChosen)renderPaymentBody();}
+    if(e.target.id==='pay-method'){const p=paymentDraft;p.method=e.target.value;p.doc=null;p.docChosen=false;p.docNote='';if(p.method==='interno'){p.mode='amount';p.amount=String(p.quickAction?sum(draftItems):balance(current()));p.tipMode='0';}renderPaymentBody();return;}
     if(e.target.name==='pay-doc'){paymentDraft.doc=e.target.value;paymentDraft.docChosen=true;renderPaymentBody();}
     if(e.target.id==='pay-tip-mode'){paymentDraft.tipMode=e.target.value;renderPaymentBody();}
     if(e.target.id==='pay-parts'){paymentDraft.parts=Number(e.target.value);renderPaymentBody();}
@@ -1651,13 +1689,13 @@ Ladera.start(async ()=>{
     LaderaFiscal.notificarReversa([...originals.map(p=>p.fiscal?.clave),t.fiscalCierre?.clave].filter(Boolean),{responsable:operator,motivo:reason,pagoReversaId:t.saleVoid.id});
   });
   let paymentBusy=false;
-  $('payment-form').addEventListener('submit',async e=>{e.preventDefault();if(paymentBusy)return;paymentBusy=true;$('payment-save').disabled=true;$('payment-save-emitir').disabled=true;if(paymentDraft)paymentDraft.emitirAhora=e.submitter?.id==='payment-save-emitir';try{await commitPayment()}catch(error){$('payment-error').textContent=error.message||'No se pudo registrar el pago.';}finally{paymentBusy=false;if(paymentDraft)paymentPreviewUpdate();}});
+  $('payment-form').addEventListener('submit',async e=>{e.preventDefault();if(paymentBusy)return;paymentBusy=true;$('payment-save').disabled=true;$('payment-save-emitir').disabled=true;try{await commitPayment()}catch(error){$('payment-error').textContent=error.message||'No se pudo registrar el pago.';}finally{paymentBusy=false;if(paymentDraft)paymentPreviewUpdate();}});
   function paymentHistory(t){
     if(isDraft())return '';
     const history=payRecords(t);
     const legacy=t.paidAt&&!history.length;
-    const rows=history.slice().reverse().map(x=>`<div class="payment-entry"><div><strong>${money(x.amount)} · ${x.mode==='reversal'?'Reversa · ':''}${esc(payMethodLabel[x.method]||'Sin medio')}</strong><span class="payment-date">${esc(date(x.at))}${x.mode==='split'?` · Parte ${x.split?.part||'?'} de ${x.split?.parts||'?'}`:''}${x.mode==='products'?' · Por productos':''}</span></div><span class="payment-entry-values">${x.tip?`Propina ${money(x.tip)}<br>`:''}Recibido ${money((x.amount||0)+(x.tip||0))}</span></div>`).join('');
-    return `<div class="payment-summary"><div><span>Consumo confirmado</span><strong>${money(total(t))}</strong></div><div><span>Cobrado de consumo</span><strong>${money(paidBase(t))}</strong></div><div class="payment-remaining"><span>Faltante por cobrar</span><strong>${money(balance(t))}</strong></div>${paidTips(t)?`<div><span>Propinas registradas</span><strong>${money(paidTips(t))}</strong></div>`:''}</div>${history.length||legacy?`<details class="payment-history"><summary>Pagos registrados (${history.length||1})</summary>${legacy?`<div class="payment-entry"><span>Cobro de versión anterior (sin medio registrado)</span><strong>${money(total(t))}</strong></div>`:rows}</details>`:''}`;
+    const rows=history.slice().reverse().map(x=>`<div class="payment-entry"><div><strong>${money(x.amount)} · ${x.mode==='reversal'?'Reversa · ':''}${esc(payMethodLabel[x.method]||'Sin medio')}</strong><span class="payment-date">${esc(date(x.at))}${x.mode==='split'?` · Parte ${x.split?.part||'?'} de ${x.split?.parts||'?'}`:''}${x.mode==='products'?' · Por productos':''}</span></div><span class="payment-entry-values">${x.tip?`Propina ${money(x.tip)}<br>`:''}Recibido ${money(x.method==='interno'?0:(x.amount||0)+(x.tip||0))}</span></div>`).join('');
+    return `<div class="payment-summary"><div><span>Consumo confirmado</span><strong>${money(total(t))}</strong></div><div><span>${interno(t)?'Consumo interno registrado':'Cobrado de consumo'}</span><strong>${money(paidBase(t))}</strong></div><div class="payment-remaining"><span>Faltante por cobrar</span><strong>${money(balance(t))}</strong></div>${paidTips(t)?`<div><span>Propinas registradas</span><strong>${money(paidTips(t))}</strong></div>`:''}</div>${history.length||legacy?`<details class="payment-history"><summary>Pagos registrados (${history.length||1})</summary>${legacy?`<div class="payment-entry"><span>Cobro de versión anterior (sin medio registrado)</span><strong>${money(total(t))}</strong></div>`:rows}</details>`:''}`;
   }
   function sendButton(){
     const stations=estaciones().filter(e=>!(directDrinks&&e.id==='bebida')&&draftItems.some(i=>category(i)===e.id)).map(e=>e.nombre);
@@ -1678,6 +1716,14 @@ Ladera.start(async ()=>{
     const note=esGarzon()?(draftItems.length?'':'<p class="nota-garzon">El cobro de esta mesa se registra en la caja.</p>'):`<p class="small-note">${draftItems.length?'Primero confirma los productos pendientes antes de cobrar.':sinCaja?'No hay una caja abierta: ábrela en ☰ → «Cajas y turnos» para cobrar.':'El pago y la entrega son independientes. La mesa se cerrará al saldar el total.'}</p>`;
     return directOption+(!draft?`<button type="button" class="btn btn-full" data-action="print-check">▤ Imprimir cuenta</button>`:'')+pay+markDelivered+note;
   }
+  function tableNotesBlock(t,draft,paid){
+    if(!t||quickSale(t))return '';
+    const notes=String(t.notes||'').trim();
+    const status=draft?(notes?'Se guardará al abrir la mesa':'Sin notas'):(paid?(notes?'Notas guardadas':'Sin notas'):(notes?'Guardado':'Sin notas'));
+    const help=paid?'Solo lectura: la mesa ya está cerrada.':'Se guarda automáticamente y queda visible en esta ficha.';
+    return `<div class="table-notes-panel"><div class="table-notes-head"><strong>Notas de la mesa</strong><span class="table-notes-status" id="table-notes-status">${esc(status)}</span></div><textarea id="table-notes" class="table-notes-input" maxlength="600" placeholder="Ej. cumpleaños, alergias, tiempos, observaciones de sala…" ${paid?'readonly':''}>${esc(notes)}</textarea><p class="table-notes-help">${esc(help)}</p></div>`;
+  }
+
   function renderWorkspace(){
     const dock=$('send-dock');dock.hidden=!draftItems.length||quickSale(current());dock.innerHTML='';
     if(!dock.hidden)dock.innerHTML=sendButton();
@@ -1690,7 +1736,7 @@ Ladera.start(async ()=>{
     $('workspace').innerHTML=`<div class="workspace">
       ${draft&&quickSale(t)?'<div class="notice blue">La venta rápida aún no está cobrada. Al confirmar se registra como pagada; la comida siempre se envía a Cocina.</div>':''}
       <div class="columns"><div class="subpanel quick-panel ${tablesExpanded?'quick-compact':''}"><div class="subhead"><div><h3>Carta rápida</h3><p class="hint">Elige productos; no se envían hasta confirmar.</p></div></div><input id="search" class="search" type="search" autocomplete="off" aria-label="Buscar productos para agregar" placeholder="${tablesExpanded?'Buscar producto para agregar…':'Buscar en la carta…'}" value="${esc(searchTerm)}" ${paid||quickSale(t)&&!draft?'disabled':''}><div id="product-results" class="products" ${tablesExpanded&&(!searchTerm.trim()||paid)?'hidden':''}>${paid?'<div class="subempty">La cuenta está cerrada.</div>':quickSale(t)&&!draft?'<div class="subempty">Venta reabierta: registra el cobro de los productos confirmados.</div>':productList()}</div></div>
-      <div class="subpanel"><div class="subhead"><div><h3>Consumo ${quickSale(t)?'de la venta':'de la mesa'}</h3><p class="hint">${units(t.items||[])} unidades confirmadas${draftItems.length?` · ${units(draftItems)} nuevas`:''}</p></div><span class="pill ${paid?'paid':''}">${paid?'Cerrada':'En servicio'}</span></div><div class="order-items">${items}</div>${voidHistory(t)}${movementHistory(t)}<div class="order-footer"><div class="total-line"><span>Total cuenta</span><strong>${money(sumTotal)}</strong></div>${!draft?paymentHistory(t)+LaderaFiscal.bloqueCuenta(t):''}<div class="action-stack">${actionFooter(t,paid,draft,pending)}</div></div></div></div></div>`;
+      <div class="subpanel"><div class="subhead"><div><h3>Consumo ${quickSale(t)?'de la venta':'de la mesa'}</h3><p class="hint">${units(t.items||[])} unidades confirmadas${draftItems.length?` · ${units(draftItems)} nuevas`:''}</p></div><span class="pill ${paid?'paid':''}">${paid?'Cerrada':'En servicio'}</span></div><div class="order-items">${items}</div>${voidHistory(t)}${movementHistory(t)}<div class="order-footer"><div class="total-line"><span>Total cuenta</span><strong>${money(sumTotal)}</strong></div>${!draft?paymentHistory(t)+LaderaFiscal.bloqueCuenta(t):''}<div class="action-stack">${actionFooter(t,paid,draft,pending)}</div>${tableNotesBlock(t,draft,paid)}</div></div></div></div>`;
   }
   function renderCashStrip(){
     const turno=turnoActual(),shift=activeCashShift(),el=$('cash-strip');
@@ -1744,7 +1790,9 @@ Ladera.start(async ()=>{
   });
   // Comanda y precuenta avisan si window.print() tardó (quedó esperando el diálogo).
   window.addEventListener('message',e=>{
-    if(e.origin!==location.origin||e.data?.ladera!=='impresion-con-dialogo'||modoImpresion()!=='directa')return;
+    if(e.origin!==location.origin)return;
+    if(e.data?.ladera==='subcuenta-error'&&Array.from(document.querySelectorAll('iframe.precuenta-impresion')).some(f=>f.contentWindow===e.source)){if($('payment-dialog').open)$('payment-error').textContent=e.data.mensaje;else alert(e.data.mensaje);return;}
+    if(e.data?.ladera!=='impresion-con-dialogo'||modoImpresion()!=='directa')return;
     impresionConDialogo=true;pintarAvisoImpresion();
   });
   // ☰ → Pantallas KDS: Cocina y Bar fijos, más un botón por cada KDS propio (Pizzería…).
@@ -1794,15 +1842,23 @@ Ladera.start(async ()=>{
   function showDialog(id){$(id).showModal()}
   // La precuenta se imprime desde un marco oculto: con la impresión directa del puesto
   // (iniciador de la caja) va a la impresora sin diálogo ni ventana adicional.
-  function printCheck(t){
+  function printCheck(t,seleccion=null){
     if(!t||!state.tables.some(x=>x.id===t.id))return;
     document.querySelectorAll('iframe.precuenta-impresion').forEach(f=>f.remove());
     const f=document.createElement('iframe');f.className='precuenta-impresion';f.title='Impresión de la cuenta';
     Object.assign(f.style,{position:'fixed',right:'0',bottom:'0',width:'1px',height:'1px',border:'0',opacity:'0'});
-    f.src='precuenta.html?thermal=1&mesa='+encodeURIComponent(t.id);document.body.append(f);
+    const params=new URLSearchParams({thermal:'1',mesa:t.id});if(seleccion){params.set('subcuenta',JSON.stringify(seleccion.productos));params.set('propina',String(seleccion.propina));}
+    f.src='precuenta.html?'+params.toString();document.body.append(f);
     setTimeout(()=>f.remove(),120000);
   }
-  $('payment-print-check').addEventListener('click',()=>{const t=current();if(t&&!isDraft())printCheck(t);});
+  $('payment-print-check').addEventListener('click',()=>{
+    const t=current(),p=paymentDraft;if(!t||isDraft()||!p)return;
+    if(p.mode!=='products'){printCheck(t);return;}
+    const productos=Object.entries(p.selected).filter(([,qty])=>qty>0).map(([lineId,qty])=>({lineId,qty}));
+    const base=paymentAmount(),propina=paymentTip(base);
+    if(!productos.length||base<=0||base>balance(t)||!Number.isSafeInteger(propina)||propina<0||propina>1000000||productos.some(a=>{const i=t.items.find(i=>i.id===a.lineId);return !i||!Number.isSafeInteger(a.qty)||a.qty>i.qty-paidLineUnits(t,a.lineId);})){$('payment-error').textContent='Revisa los productos y la propina antes de imprimir.';return;}
+    printCheck(t,{productos,propina});
+  });
   // Toda mesa nueva parte pidiendo el nombre asociado (opcional y editable después).
   const opcionesComensales=v=>`<option value="" ${v?'':'selected'}>Comensales</option>`+Array.from({length:20},(_,i)=>i+1).map(n=>`<option value="${n}" ${Number(v)===n?'selected':''}>${n} comensal${n===1?'':'es'}</option>`).join('');
   // Garzones posibles: «Caja», teléfonos vinculados y quienes ya abrieron mesas. «Otro…» escribe uno nuevo.
@@ -1903,29 +1959,70 @@ Ladera.start(async ()=>{
     }
     render();
   });
+  let noteSaveTimer=null;
+  async function saveTableNotes(force=false){
+    const t=current(),input=$('table-notes'),status=$('table-notes-status');
+    if(!t||!input||quickSale(t))return;
+    const value=String(input.value||'').trim().slice(0,600);
+    if(isDraft()){draftTable.notes=value;if(status)status.textContent=value?'Se guardará al abrir la mesa':'Sin notas';return;}
+    if(!force&&String(t.notes||'').trim()===value){if(status)status.textContent=value?'Guardado':'Sin notas';return;}
+    t.notes=value;
+    if(status)status.textContent='Guardando…';
+    try{await guardarDatos(()=>save());if(status)status.textContent=value?'Guardado':'Sin notas';}
+    catch(err){if(status)status.textContent='No se pudo guardar';throw err;}
+  }
+  $('workspace').addEventListener('input',e=>{
+    const ta=e.target.closest('#table-notes');
+    if(!ta)return;
+    const t=current(),status=$('table-notes-status');
+    if(!t)return;
+    const value=String(ta.value||'').trim().slice(0,600);
+    t.notes=value;
+    if(isDraft()){if(status)status.textContent=value?'Se guardará al abrir la mesa':'Sin notas';return;}
+    if(status)status.textContent='Guardando…';
+    clearTimeout(noteSaveTimer);
+    noteSaveTimer=setTimeout(()=>saveTableNotes(true).catch(()=>{}),500);
+  });
+  $('workspace').addEventListener('change',e=>{
+    if(!e.target.closest('#table-notes'))return;
+    clearTimeout(noteSaveTimer);
+    saveTableNotes(true).catch(err=>alert(err.message||'No se pudo guardar la nota.'));
+  });
+  $('workspace').addEventListener('focusout',e=>{
+    if(!e.target.closest('#table-notes'))return;
+    clearTimeout(noteSaveTimer);
+    saveTableNotes(true).catch(()=>{});
+  });
+
   // El tiempo abierta (hh:mm) se actualiza solo en fichas, lista y barra de la cuenta.
   setInterval(()=>{for(const el of document.querySelectorAll('[data-desde]'))el.textContent=duracion(el.dataset.desde);},30000);
   $('drawer-close').addEventListener('click',closeDrawer);
   $('drawer-mask').addEventListener('click',closeDrawer);
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawerOpen&&![...document.querySelectorAll('dialog')].some(d=>d.open)){e.preventDefault();closeDrawer();}});
-  function openSectorSettings(){
-    $('sector-error').textContent='';
-    $('sector-settings').innerHTML=areaNames.map(area=>`<div class="settings-row"><h3>${esc(sectorNames[area])}</h3><div class="settings-grid">${[['large','Grandes'],['small','Chicas'],['regular','Numeradas']].map(([kind,label])=>`<label>${label}<input name="${area}-${kind}" type="number" min="0" max="40" step="1" required value="${sectors[area][kind]}"></label>`).join('')}</div></div>`).join('');
-    showDialog('sectors-dialog');
+  let sectorDraft=[];
+  function readSectorDraft(){for(const row of $('sector-settings').querySelectorAll('[data-sector-row]')){const v=sectorDraft.find(x=>x.id===row.dataset.sectorRow);for(const k of ['name','prefix','large','small','regular'])v[k]=row.querySelector(`[data-field="${k}"]`).value;}}
+  function renderSectorSettings(){
+    $('sector-settings').innerHTML=sectorDraft.map((v,i)=>`<div class="settings-row" data-sector-row="${esc(v.id)}"><div class="settings-grid"><label>Nombre<input data-field="name" maxlength="40" required value="${esc(v.name)}"></label><label>Prefijo<input data-field="prefix" maxlength="5" pattern="[A-Za-z]{1,5}" required value="${esc(v.prefix)}" ${areaNames.includes(v.id)?'readonly':''}></label><div><button class="btn" type="button" data-sector-move="-1" ${i===0?'disabled':''}>↑</button> <button class="btn" type="button" data-sector-move="1" ${i===sectorDraft.length-1?'disabled':''}>↓</button></div></div><div class="settings-grid">${[['large','Grandes'],['small','Chicas'],['regular','Numeradas']].map(([k,label])=>`<label>${label}<input data-field="${k}" type="number" min="0" max="40" step="1" required value="${esc(v[k])}"></label>`).join('')}</div></div>`).join('');
   }
+  function openSectorSettings(){
+    $('sector-error').textContent='';sectorDraft=areaNames.map(id=>({id,...sectors[id]}));renderSectorSettings();showDialog('sectors-dialog');
+  }
+  $('sector-add').addEventListener('click',()=>{readSectorDraft();if(sectorDraft.length>=20){$('sector-error').textContent='Máximo 20 sectores.';return;}const used=new Set(sectorDraft.map(v=>String(v.prefix).toUpperCase()));const prefix=['I','A','B','D','G','H','J','K','L','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'].find(v=>!used.has(v))||'IN';sectorDraft.push({id:'s-'+uid().replace(/[^a-zA-Z0-9-]/g,'').toLowerCase(),name:'',prefix,large:0,small:0,regular:1});renderSectorSettings();$('sector-settings').lastElementChild.querySelector('[data-field="name"]').focus();});
+  $('sector-settings').addEventListener('click',e=>{const btn=e.target.closest('[data-sector-move]');if(!btn)return;readSectorDraft();const i=sectorDraft.findIndex(v=>v.id===btn.closest('[data-sector-row]').dataset.sectorRow),j=i+Number(btn.dataset.sectorMove);if(j>=0&&j<sectorDraft.length){[sectorDraft[i],sectorDraft[j]]=[sectorDraft[j],sectorDraft[i]];renderSectorSettings();}});
   $('sectors-form').addEventListener('submit',async e=>{
-    e.preventDefault();const form=new FormData(e.target),next=defaultSectors();let total=0;
-    for(const area of areaNames)for(const kind of ['large','small','regular']){
-      const raw=String(form.get(`${area}-${kind}`)||'');const n=Number(raw);
-      if(!/^\d+$/.test(raw)||!Number.isInteger(n)||n<0||n>40){$('sector-error').textContent='Cada cantidad debe ser un número entre 0 y 40.';return;}
-      next[area][kind]=n;total+=n;
+    e.preventDefault();readSectorDraft();const next={},names=new Set(),prefixes=new Set();let total=0;
+    for(const [order,v] of sectorDraft.entries()){
+      const name=v.name.trim(),prefix=v.prefix.trim().toUpperCase();
+      if(!name||name.length>40||names.has(name.toLowerCase())||!/^[A-Z]{1,5}$/.test(prefix)||prefix==='M'||prefixes.has(prefix)){ $('sector-error').textContent='Cada sector necesita nombre y prefijo únicos; M está reservado a mesas virtuales.';return; }
+      names.add(name.toLowerCase());prefixes.add(prefix);next[v.id]={name,prefix,order};
+      for(const k of ['large','small','regular']){const n=Number(v[k]);if(!/^\d+$/.test(v[k])||!Number.isInteger(n)||n<0||n>40){$('sector-error').textContent='Cada cantidad debe ser un número entre 0 y 40.';return;}next[v.id][k]=n;total+=n;}
     }
     if(total>120){$('sector-error').textContent='Máximo 120 mesas predefinidas en total.';return;}
     // No ocultar mesas que todavía tengan una cuenta activa.
-    const previous=sectors;sectors=next;
+    const previous=sectors;applySectors(next);
     const validIds=new Set(presetList().map(p=>p.id));
     const orphan=openTables().find(t=>t.presetId&&!validIds.has(t.presetId));
-    if(orphan){sectors=previous;$('sector-error').textContent=`No puedes eliminar ${tableTitle(orphan)} mientras esté abierta. Cierra o mueve la cuenta primero.`;return;}
+    if(orphan){applySectors(previous);$('sector-error').textContent=`No puedes eliminar ${tableTitle(orphan)} mientras esté abierta. Cierra o mueve la cuenta primero.`;return;}
     // La numeración depende del orden de tamaños: sincronizar los IDs existentes.
     const orders=getOrders();let changed=false;
     for(const t of openTables().filter(t=>t.presetId)){
@@ -2230,18 +2327,18 @@ Ladera.start(async ()=>{
   $('export-btn').addEventListener('click',()=>{
     if(!state.tables.length){alert('Todavía no hay ventas confirmadas para exportar.');return;}
     const allOrders=getOrders();
-    const cols=['Tipo','Sector','Mesa / Venta','Cliente','Garzón','Comensales','Estado pago','Estado entrega','Pagada','Apertura','Pago','Unidades','Comida','Bebida','Detalle','Total CLP','Unidades anuladas','Monto anulado CLP','Historial anulaciones','Comentarios de productos','Consumo cobrado CLP','Saldo por cobrar CLP','Propinas CLP','Recibido efectivo CLP (incluye propina)','Recibido débito CLP (incluye propina)','Recibido crédito CLP (incluye propina)','Recibido transferencia CLP (incluye propina)','Detalle de pagos','Movimientos de mesas','Anulación de venta / responsable'];
+    const cols=['Tipo','Sector','Mesa / Venta','Cliente','Garzón','Comensales','Estado pago','Estado entrega','Pagada','Apertura','Pago','Unidades','Comida','Bebida','Detalle','Total venta CLP','Consumo interno y mermas CLP','Unidades anuladas','Monto anulado CLP','Historial anulaciones','Comentarios de productos','Notas de la mesa','Consumo cobrado CLP','Saldo por cobrar CLP','Propinas CLP','Recibido efectivo CLP (incluye propina)','Recibido débito CLP (incluye propina)','Recibido crédito CLP (incluye propina)','Recibido transferencia CLP (incluye propina)','Recibido Getnet CLP','Recibido MercadoPago CLP','Detalle de pagos','Movimientos de mesas','Anulación de venta / responsable'];
     const rows=state.tables.slice().sort((a,b)=>String(a.openedAt).localeCompare(String(b.openedAt))).map(t=>{
       const delivery=tableKitchenStatus(t,allOrders).label;
       const sector=presetFor(t);
-      return [quickSale(t)?'Venta rápida':'Mesa',quickSale(t)?'Barra / sin mesa':sector?sectorNames[sector.area]:t.area?sectorNames[t.area]+' (temporal)':'No asignado',t.number,t.customer,t.openedBy||'',t.guests||'',t.saleVoid?'Anulada':t.paidAt?'Pagada':paidBase(t)>0?'Pago parcial':'Abierta',delivery,t.saleVoid?'Anulada':t.paidAt?'Sí':'No',date(t.openedAt),date(t.paidAt),units(t.items),t.items.filter(i=>category(i)==='comida').map(i=>`${i.qty} x ${i.name}`).join(' | '),t.items.filter(i=>category(i)==='bebida').map(i=>`${i.qty} x ${i.name}`).join(' | '),t.items.map(i=>`${i.qty} x ${i.name} (${money(i.price)} c/u)`).join(' | '),total(t),(t.voids||[]).reduce((n,v)=>n+v.qty,0),(t.voids||[]).reduce((n,v)=>n+v.qty*v.price,0),(t.voids||[]).map(v=>`${date(v.at)}: ${v.qty} x ${v.name} (${money(v.price)} c/u) — ${v.reason}`).join(' | '),t.items.filter(i=>String(i.note||'').trim()).map(i=>`${i.qty}x ${i.name}: ${i.note}`).join(' | '),paidBase(t),balance(t),paidTips(t),...['efectivo','debito','credito','transferencia'].map(m=>payRecords(t).filter(p=>p.method===m).reduce((n,p)=>n+p.amount+p.tip,0)),payRecords(t).map(p=>`${date(p.at)} ${payMethodLabel[p.method]||'Sin medio'}: consumo ${money(p.amount)}, propina ${money(p.tip||0)}${p.split?' (parte '+p.split.part+'/'+p.split.parts+')':''}`).join(' | ') || (t.paidAt?'Cobro anterior sin medio de pago':''),(t.moves||[]).map(m=>`${date(m.at)} ${m.kind==='merge'?'Unión':'Traslado'}: ${m.fromNumber} → ${m.toNumber}; ${m.description||''} (${money(m.amount)})`).join(' | '),t.saleVoid?[date(t.saleVoid.at),t.saleVoid.operator,t.saleVoid.reason].join(' · '):''];
+      return [quickSale(t)?'Venta rápida':'Mesa',quickSale(t)?'Barra / sin mesa':sector?sectorNames[sector.area]:t.area?sectorNames[t.area]+' (temporal)':'No asignado',t.number,t.customer,t.openedBy||'',t.guests||'',t.saleVoid?'Anulada':interno(t)?'Consumo interno':t.paidAt?'Pagada':paidBase(t)>0?'Pago parcial':'Abierta',delivery,t.saleVoid?'Anulada':interno(t)?'No aplica':t.paidAt?'Sí':'No',date(t.openedAt),date(t.paidAt),units(t.items),t.items.filter(i=>category(i)==='comida').map(i=>`${i.qty} x ${i.name}`).join(' | '),t.items.filter(i=>category(i)==='bebida').map(i=>`${i.qty} x ${i.name}`).join(' | '),t.items.map(i=>`${i.qty} x ${i.name} (${money(i.price)} c/u)`).join(' | '),interno(t)?0:total(t),interno(t)?total(t):0,(t.voids||[]).reduce((n,v)=>n+v.qty,0),(t.voids||[]).reduce((n,v)=>n+v.qty*v.price,0),(t.voids||[]).map(v=>`${date(v.at)}: ${v.qty} x ${v.name} (${money(v.price)} c/u) — ${v.reason}`).join(' | '),t.items.filter(i=>String(i.note||'').trim()).map(i=>`${i.qty}x ${i.name}: ${i.note}`).join(' | '),String(t.notes||'').trim(),interno(t)?0:paidBase(t),balance(t),paidTips(t),...['efectivo','debito','credito','transferencia','getnet','mercadopago'].map(m=>payRecords(t).filter(p=>p.method===m).reduce((n,p)=>n+p.amount+p.tip,0)),payRecords(t).map(p=>`${date(p.at)} ${payMethodLabel[p.method]||'Sin medio'}: consumo ${money(p.amount)}, propina ${money(p.tip||0)}${p.split?' (parte '+p.split.part+'/'+p.split.parts+')':''}`).join(' | ') || (t.paidAt?'Cobro anterior sin medio de pago':''),(t.moves||[]).map(m=>`${date(m.at)} ${m.kind==='merge'?'Unión':'Traslado'}: ${m.fromNumber} → ${m.toNumber}; ${m.description||''} (${money(m.amount)})`).join(' | '),t.saleVoid?[date(t.saleVoid.at),t.saleVoid.operator,t.saleVoid.reason].join(' · '):''];
     });
     const csv='\uFEFFsep=;\r\n'+[cols,...rows].map(r=>r.map(quote).join(';')).join('\r\n');
     const d=new Date();downloadFile(csv,`La_Ladera_POS_${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`,'text/csv;charset=utf-8;');
   });
   $('reset-btn').addEventListener('click',async ()=>{if(prompt('Se eliminarán TODAS las mesas, productos, órdenes KDS, cobros y turnos de caja, incluidos los cierres. EXPORTA TODOS LOS REPORTES antes. Escribe BORRAR para confirmar:')!=='BORRAR')return;state=empty();await save([],{[CASH_KEY]:{version:2,turnos:[],sessions:[]}});draftItems=[];draftTable=null;selectedId=null;drawerOpen=false;customerValue='';render()});
   window.addEventListener('ladera-sync',({detail:keys})=>{
-    if(keys.includes(SECTORS_KEY))sectors=readJSON(SECTORS_KEY,defaultSectors());
+    if(keys.includes(SECTORS_KEY))applySectors(readJSON(SECTORS_KEY,defaultSectors()));
     if(keys.includes(POS_KEY)){
       state=readJSON(POS_KEY,empty());
       if(!draftTable)customerValue=current()?.customer||''; // el nombre de una mesa abierta se edita sólo con ✎
@@ -2299,7 +2396,7 @@ Ladera.start(async ()=>{
   $('erp-btn').addEventListener('click',()=>window.open('conexion-erp.html','la-ladera-erp','width=1120,height=900'));
   $('menu-btn').addEventListener('click',()=>{$('menu-dialog').showModal();pintarErpMenu();});
   // Al elegir una herramienta el menú se cierra (los diálogos que abra quedan al frente).
-  $('menu-dialog').addEventListener('click',e=>{if(e.target===$('menu-dialog')||e.target.closest('.menu-group button,#cash-strip button,#fiscal-strip button'))$('menu-dialog').close();});
+  $('menu-dialog').addEventListener('click',e=>{if($('menu-dialog').open&&(e.target===$('menu-dialog')||e.target.closest('.menu-group button,#cash-strip button,#fiscal-strip button')))$('menu-dialog').close();});
   if(esGarzon()){const eb=document.querySelector('.board-title .eyebrow');if(eb)eb.textContent='📱 '+(Ladera.sesion.dispositivo||'Garzón');$('menu-subtitulo').textContent='Garzón: '+(Ladera.sesion.dispositivo||'');}
 });
 </script>

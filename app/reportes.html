@@ -135,12 +135,14 @@ function filtroPeriodo(turnos){
 // --- Datos del período ---
 function datos(){
  const turnos=leerTurnos(),mesas=leerMesas(),f=filtroPeriodo(turnos);
- const lineas=[],anulaciones=[],cuentas=new Set(),comensales=new Map();
+ const lineas=[],internos=[],anulaciones=[],cuentas=new Set(),comensales=new Map();
  for(const t of mesas){
   if(t.saleVoid)continue; // venta anulada: no cuenta
+  const esInterno=(t.payments||[]).some(p=>p.method==='interno'&&p.mode!=='reversal'&&p.amount>0);
   for(const i of Array.isArray(t.items)?t.items:[]){
    const at=i.confirmedAt||t.openedAt;if(!at||!f.dentro(at))continue;
    const qty=Number(i.qty)||0;if(qty<=0)continue;
+   if(esInterno){internos.push({nombre:i.name||'Producto',qty,monto:qty*(Number(i.price)||0)});continue;}
    lineas.push({at,mesa:t.id,nombre:i.name||'Producto',cat:catDe(i.category),qty,monto:qty*(Number(i.price)||0)});
    cuentas.add(t.id);if(t.guests)comensales.set(t.id,Number(t.guests));
   }
@@ -159,7 +161,7 @@ function datos(){
  const dias=new Map();
  for(const l of lineas){horas[horaDe(l.at)][l.cat]+=l.monto;const d=fechaComercial(l.at,turnos);const x=dias.get(d)||{clave:d,etiqueta:d.slice(8)+'/'+d.slice(5,7),comida:0,bebida:0};x[l.cat]+=l.monto;dias.set(d,x);}
  const conComensales=[...comensales.values()],montoConComensales=sum(lineas.filter(l=>comensales.has(l.mesa)),l=>l.monto);
- return {f,turnos,productos,total,unidades,porCat,horas,dias:[...dias.values()].sort((a,b)=>a.clave.localeCompare(b.clave)),cuentas:cuentas.size,
+ return {f,turnos,internos,productos,total,unidades,porCat,horas,dias:[...dias.values()].sort((a,b)=>a.clave.localeCompare(b.clave)),cuentas:cuentas.size,
   comensales:sum(conComensales,x=>x),ventaComensal:conComensales.length?Math.round(montoConComensales/sum(conComensales,x=>x)):null,anulaciones:anulaciones.sort((a,b)=>b.at.localeCompare(a.at))};
 }
 
@@ -243,16 +245,17 @@ function render(){
  sel.innerHTML=ops.map(([v,t],i)=>`<option value="${esc(v)}" ${v===periodo&&ops.findIndex(o=>o[0]===periodo)===i?'selected':''}>${esc(t)}</option>`).join('');
  $('l-desde').hidden=$('l-hasta').hidden=periodo!=='rango';
  const d=ultimo=datos();
- $('alcance').textContent=`Período: ${d.f.texto}. Venta = productos confirmados (enviados a Cocina o Bar), netos de anulaciones; sin propinas.`;
- if(!d.productos.length&&!d.anulaciones.length){$('contenido').innerHTML='<div class="card"><div class="empty">Sin ventas en este período.</div></div>';return;}
+ $('alcance').textContent=`Período: ${d.f.texto}. Venta = productos confirmados (enviados a Cocina o Bar), netos de anulaciones; sin propinas ni cuentas de consumo interno cerradas.`;
+ if(!d.productos.length&&!d.anulaciones.length&&!d.internos.length){$('contenido').innerHTML='<div class="card"><div class="empty">Sin ventas en este período.</div></div>';return;}
  const ticket=d.cuentas?Math.round(d.total/d.cuentas):0;
  const porMonto=d.productos,porUnidades=d.productos.slice().sort((a,b)=>b.qty-a.qty||b.monto-a.monto);
  const MAX=verTodos?999:12;
  $('contenido').innerHTML=`
- <div class="kpis">${kpi('Venta de productos',money(d.total),'','hero')}${kpi('Unidades',num(d.unidades))}${kpi('Cuentas',num(d.cuentas),'mesas y ventas rápidas')}${kpi('Ticket promedio',money(ticket),'por cuenta')}${kpi('Comensales',d.comensales?num(d.comensales):'—',d.ventaComensal?`${money(d.ventaComensal)} por comensal`:'sin registrar')}${kpi('Anulado',money(sum(d.anulaciones,a=>a.monto)),`${num(sum(d.anulaciones,a=>a.qty))} u.`)}</div>
+ <div class="kpis">${kpi('Venta de productos',money(d.total),'','hero')}${kpi('Consumo interno y mermas',money(sum(d.internos,p=>p.monto)),'valor a precio carta, no ventas')}${kpi('Unidades',num(d.unidades))}${kpi('Cuentas',num(d.cuentas),'mesas y ventas rápidas')}${kpi('Ticket promedio',money(ticket),'por cuenta')}${kpi('Comensales',d.comensales?num(d.comensales):'—',d.ventaComensal?`${money(d.ventaComensal)} por comensal`:'sin registrar')}${kpi('Anulado',money(sum(d.anulaciones,a=>a.monto)),`${num(sum(d.anulaciones,a=>a.qty))} u.`)}</div>
  <div class="card"><h2>Mix por categoría</h2><p class="sub">Cuánto pesa cada categoría en el monto y en las unidades vendidas.</p>
   ${segmentada('Monto',d.porCat.map(c=>({nombre:c.nombre,v:c.monto,color:c.color})),money)}${segmentada('Unidades',d.porCat.map(c=>({nombre:c.nombre,v:c.qty,color:c.color})),x=>num(x)+' u.')}${leyenda()}
   <div class="cifras">${d.porCat.map(c=>`<div class="cifra"><b><i style="background:${c.color}"></i>${c.nombre}</b><span>${money(c.monto)} · ${num(c.qty)} u. · ${c.n} producto${c.n===1?'':'s'} · precio promedio ${c.qty?money(Math.round(c.monto/c.qty)):'—'}</span></div>`).join('')}</div></div>
+ ${d.internos.length?`<div class="card"><h2>Consumo interno y mermas</h2><p class="sub">Excluidos de ventas; valor a precio de carta.</p><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Unidades</th><th>Valor referencial</th></tr></thead><tbody>${d.internos.map(p=>`<tr><td>${esc(p.nombre)}</td><td>${num(p.qty)}</td><td>${money(p.monto)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
  <div class="grid2"><div class="card"><h2>Productos por monto</h2><p class="sub">${verTodos?'Todos los productos':'Los 12 con más venta'}, de mayor a menor.</p>${barras(porMonto,p=>p.monto,money,MAX)}${leyenda()}</div>
   <div class="card"><h2>Productos por unidades</h2><p class="sub">${verTodos?'Todos los productos':'Los 12 más pedidos'}, de mayor a menor.</p>${barras(porUnidades,p=>p.qty,x=>num(x)+' u.',MAX)}${leyenda()}</div></div>
  ${d.productos.length>12?`<p class="mas"><button class="btn" type="button" id="ver-todos">${verTodos?'Ver sólo los 12 principales':`Ver los ${d.productos.length} productos`}</button></p>`:''}
@@ -285,7 +288,7 @@ $('f-desde').addEventListener('change',render);$('f-hasta').addEventListener('ch
 $('imprimir').addEventListener('click',()=>print());
 $('exportar').addEventListener('click',()=>{
  const d=ultimo;if(!d)return;
- const filas=[['Período',d.f.texto],[],['Producto','Categoría','Unidades','Monto CLP','% del monto','% de unidades','Precio promedio CLP','Clase ABC'],...d.productos.map(p=>[p.nombre,CATS.find(c=>c.id===p.cat).nombre,p.qty,p.monto,(p.monto/d.total*100).toFixed(1),(p.qty/d.unidades*100).toFixed(1),Math.round(p.monto/p.qty),p.clase])];
+ const filas=[['Período',d.f.texto],[],['Producto','Categoría','Unidades','Monto CLP','% del monto','% de unidades','Precio promedio CLP','Clase ABC'],...d.productos.map(p=>[p.nombre,CATS.find(c=>c.id===p.cat).nombre,p.qty,p.monto,(p.monto/d.total*100).toFixed(1),(p.qty/d.unidades*100).toFixed(1),Math.round(p.monto/p.qty),p.clase]),[],['Consumo interno y mermas (no venta)'],['Producto','Unidades','Valor referencial CLP'],...d.internos.map(p=>[p.nombre,p.qty,p.monto])];
  const csv='﻿sep=;\r\n'+filas.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\r\n')+'\r\n';
  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=u;a.download=`La_Ladera_Ventas_${dia()}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
 });

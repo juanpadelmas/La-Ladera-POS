@@ -1,0 +1,11 @@
+LA LADERA POS v7.8.1 - actualización sobre 7.8.0
+
+1. Respalda los datos del POS. Cierra el POS y su servidor.
+2. Extrae el ZIP de actualización sobre la carpeta actual, reemplazando archivos.
+3. Abre con tu iniciador habitual de impresión directa y recarga los KDS y teléfonos.
+
+Cambios:
+- Menú > Cobros y boletas: columna propia de medio de pago, selector visible y formulario de motivo/responsable dentro del POS. Se cierra el menú antes de abrir el registro.
+- Se muestra el motivo de bloqueo cuando el pago no es editable. Se mantienen las restricciones de caja abierta, documento fiscal no incierto y medio comercial.
+- Registro de cobro: Monto libre azul, Por productos verde, Partes iguales terracota. La opción activa tiene color sólido y marca de selección.
+- No se modifican datos, configuración fiscal, conexión ERP, ni iniciadores de impresión.

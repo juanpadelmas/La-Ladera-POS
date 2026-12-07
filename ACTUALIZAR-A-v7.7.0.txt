@@ -1,0 +1,34 @@
+LA LADERA POS - v7.7.0
+Actualización sobre 7.6.1. No requiere migraciones de datos.
+
+INSTALACIÓN
+1. Preferentemente al terminar el turno, cierra todas las pantallas y el servidor.
+2. Respalda la carpeta de instalación y la carpeta de datos de LaLaderaPOS.
+3. Extrae el ZIP de actualización sobre la misma carpeta del POS. Acepta reemplazar archivos.
+4. Abre el POS con tu iniciador de impresión directa que ya funciona. Recarga teléfonos y KDS.
+No se incluye ni reemplaza el iniciador de impresión directa, credenciales, datos ni configuración fiscal.
+
+SECTORES
+En Configurar sectores, pulsa Agregar sector, indica Internas, prefijo I y el número de mesas.
+Usa las flechas para ordenar, guarda. Aparece una pestaña propia. Las mesas y sectores previos se conservan.
+El orden de los sectores es común a todas las pantallas. Virtuales y Cerradas conservan sus posiciones especiales.
+Los prefijos existentes permanecen fijos para proteger la identidad de las mesas.
+
+COBROS
+Getnet, MercadoPago, Efectivo, Transferencia y Consumo interno y mermas.
+Los medios históricos Débito y Crédito permanecen visibles en reportes e historial.
+Consumo interno registra valor a precio de carta, no dinero recibido. No genera propina ni boleta.
+Por seguridad debe cerrar una cuenta completa sin abonos de clientes: usa una mesa exclusiva para ello.
+No se activa automáticamente por sector; selecciona explícitamente el medio al cerrar.
+Cierra las cuentas internas en el mismo turno en que las comandas para evitar que un turno anterior haya enviado las líneas como consumo confirmado al ERP.
+El POS muestra el importe separado de las ventas, caja y reportes de productos. El CSV de productos incluye un bloque aparte.
+
+ERP
+Se conserva el contrato de cierre v1. Getnet y MercadoPago se agrupan como tarjetas (código heredado DEBITO);
+Transferencia se mantiene separada. Los consumos internos cerrados se excluyen del envío comercial y se indica su importe neto en observaciones del turno.
+El detalle de productos internos queda en el POS; el ERP todavía no recibe un movimiento de merma o inventario por este registro.
+Para conciliar por adquirente y gestionar consumo interno e inventario en ERP hace falta ampliar su contrato.
+
+VALIDACIÓN
+33 pruebas automatizadas aprobadas y sintaxis de scripts revisada. No se emitieron boletas reales.
+Prueba visual integral pendiente: el navegador del entorno bloqueó la navegación a localhost.

@@ -199,6 +199,7 @@
     const falla = m => { throw Error('Intención fiscal inválida: ' + m); };
     if (!x || x.v !== VERSION) falla('versión');
     if (!DOCUMENTOS.includes(x.documento)) falla('documento');
+    if (String(x.medio||'').split('+').includes('interno')) falla('consumo interno no emite boleta');
     if (typeof x.pagoId !== 'string' || !x.pagoId) falla('pago');
     if (!x.emisor || x.clave !== claveDe(x.emisor, x.pagoId)) falla('clave');
     if (!/^\d{1,8}-[\dK]$/.test(x.emisor.rut)) falla('RUT emisor');

@@ -67,7 +67,7 @@
 <div class="shell"><aside class="panel left"><h2>Turnos</h2><div id="erp-banda" class="notice" role="status" hidden></div><button type="button" class="session resumen" id="ver-resumen"><strong>▤ Resumen por turno</strong><small>Ventas, propinas y cuadraturas de todos los turnos</small></button><label for="filter-date">Filtrar por fecha comercial</label><input id="filter-date" type="date"><div class="form-actions" style="margin:0 0 12px"><button class="btn small" id="today-filter" type="button">Hoy</button><button class="btn small" id="all-filter" type="button">Todos</button></div><div class="session-list" id="sessions"></div><div class="divider"></div><p class="hint" id="unassigned"></p></aside>
 <main class="panel main"><div id="content"></div></main></div>
 <dialog id="pdf-dialog" class="pdf-dialog" aria-labelledby="pdf-titulo"><div class="pdf-head"><div><strong id="pdf-titulo">PDF de cierre de turno</strong><small id="pdf-ruta"></small></div><div class="pdf-acciones"><a class="btn" id="pdf-abrir" target="_blank" rel="noopener">Abrir en otra ventana ↗</a><a class="btn" id="pdf-descargar" download>↓ Descargar</a><button class="btn" type="button" id="pdf-cerrar">Cerrar</button></div></div><iframe id="pdf-marco" title="PDF de cierre de turno"></iframe></dialog>
-</div><script src="almacenamiento.js"></script>
+</div><script src="almacenamiento.js"></script><script src="cobros-ui.js"></script>
 <script>
 // Cajas y turnos. Cada día se abre un TURNO; dentro de él se abren y cierran las CAJAS (una abierta a la vez).
 // Sin turno abierto el POS no abre mesas ni comanda; sin caja abierta no cobra. Al cerrar el turno todas sus
@@ -91,8 +91,9 @@ const diaDe=iso=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago'}).
 function asegurarHistorial(){const b=getBook();let rango=null;if(vista==='resumen'||vista==='antiguas')rango=['0000-00-00','9999-99-99'];else{const t=b.turnos.find(x=>x.id===selectedId);if(t?.openedAt)rango=[diaDe(t.openedAt),diaDe(t.closedAt||new Date().toISOString())];}if(!rango)return;Ladera.historial.cargar(...rango).then(n=>{if(n)render();}).catch(err=>Ladera.warning('No se pudo leer el historial: '+err.message));}
 const write=b=>Ladera.write({[CASH_KEY]:b},[POS_KEY]);
 const integer=v=>/^\d+$/.test(String(v).trim())&&Number.isSafeInteger(Number(v))?Number(v):NaN;
-const payMethods={efectivo:'Efectivo',debito:'Débito',credito:'Crédito',transferencia:'Transferencia'};
-const keys=Object.keys(payMethods);
+const payMethods={efectivo:'Efectivo',debito:'Débito (histórico)',credito:'Crédito (histórico)',transferencia:'Transferencia',getnet:'Getnet',mercadopago:'MercadoPago',interno:'Consumo interno y mermas'};
+const keys=Object.keys(payMethods).filter(k=>k!=='interno');
+const esInterno=t=>!t.saleVoid&&(t.payments||[]).some(p=>p.method==='interno'&&p.mode!=='reversal'&&p.amount>0);
 const sum=(rows,fn)=>rows.reduce((s,x)=>s+fn(x),0);
 const byDate=(a,b)=>String(a.openedAt).localeCompare(String(b.openedAt));
 const turnoAbierto=b=>b.turnos.find(t=>t.status==='open')||null;
@@ -110,36 +111,36 @@ function gather(s,pos){
  const payments=[],voids=[];
  for(const t of pos.tables){
   const table=nombreMesa(t);
-  for(const p of Array.isArray(t.payments)?t.payments:[])if(p.shiftId===s.id)payments.push({tableId:t.id,id:p.id||'',at:p.at||'',table,client:t.customer||'',waiter:t.openedBy||'',method:p.method||'',amount:Number(p.amount)||0,tip:Number(p.tip)||0,gross:(Number(p.amount)||0)+(Number(p.tip)||0),mode:p.mode||''});
+  for(const p of Array.isArray(t.payments)?t.payments:[])if(p.shiftId===s.id)payments.push({tableId:t.id,id:p.id||'',at:p.at||'',table,client:t.customer||'',waiter:t.openedBy||'',method:p.method||'',amount:Number(p.amount)||0,tip:Number(p.tip)||0,gross:p.method==='interno'?0:(Number(p.amount)||0)+(Number(p.tip)||0),mode:p.mode||''});
  }
  payments.sort((a,b)=>String(a.at).localeCompare(String(b.at)));
  return {payments,voids};
 }
 function totals(s,raw){
- const payments=raw.payments||[],moves=s.moves||[];
+ const todos=raw.payments||[],payments=todos.filter(p=>p.method!=='interno'),interno=sum(todos.filter(p=>p.method==='interno'),p=>p.amount),moves=s.moves||[];
  const received=Object.fromEntries(keys.map(k=>[k,sum(payments.filter(x=>x.method===k),x=>x.gross)]));
  const base=sum(payments,x=>x.amount),tips=sum(payments,x=>x.tip),gross=base+tips;
  const incomes=sum(moves.filter(x=>x.type==='in'),x=>x.amount),withdrawals=sum(moves.filter(x=>x.type==='out'),x=>x.amount);
  const expected=Number(s.openingCash||0)+received.efectivo+incomes-withdrawals;
  const counted=s.countedCash==null?null:Number(s.countedCash),difference=counted==null?null:counted-expected;
- return {base,tips,gross,received,incomes,withdrawals,expected,counted,difference,transactions:payments.length,checks:new Set(payments.filter(x=>x.mode!=='reversal').map(x=>x.tableId||x.table)).size};
+ return {base,tips,gross,interno,received,incomes,withdrawals,expected,counted,difference,transactions:payments.length,checks:new Set(payments.filter(x=>x.mode!=='reversal').map(x=>x.tableId||x.table)).size};
 }
 // Una caja cerrada usa la fotografía guardada al cerrarla; una abierta, los datos en vivo.
 function cajaDatos(s,pos){
  const raw=s.status==='closed'&&s.snapshot?.data?s.snapshot.data:gather(s,pos);
- const m=s.status==='closed'&&s.snapshot?.metrics?s.snapshot.metrics:totals(s,raw);
+ const m=s.status==='closed'&&s.snapshot?.metrics?{...s.snapshot.metrics,interno:s.snapshot.metrics.interno||0,received:Object.fromEntries(keys.map(k=>[k,s.snapshot.metrics.received?.[k]||0]))}:totals(s,raw);
  return {s,raw,m};
 }
 function agrupar(rows,clave,valor){const m=new Map();for(const r of rows){const k=clave(r);m.set(k,(m.get(k)||0)+valor(r));}return [...m.entries()].sort((a,b)=>b[1]-a[1]);}
 function turnoDatos(turno,b,pos){
  const cajas=cajasDe(b,turno).map(s=>cajaDatos(s,pos));
  const pagos=cajas.flatMap(c=>(c.raw.payments||[]).map(p=>({...p,caja:c.s.label}))).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
- const received=Object.fromEntries(keys.map(k=>[k,sum(cajas,c=>c.m.received[k])]));
+ const received=Object.fromEntries(keys.map(k=>[k,sum(cajas,c=>c.m.received[k]||0)]));
  const cerradasCaja=cajas.filter(c=>c.s.status==='closed');
- const m={base:sum(cajas,c=>c.m.base),tips:sum(cajas,c=>c.m.tips),gross:sum(cajas,c=>c.m.gross),transactions:sum(cajas,c=>c.m.transactions),received,
+ const m={interno:sum(cajas,c=>c.m.interno||0),base:sum(cajas,c=>c.m.base),tips:sum(cajas,c=>c.m.tips),gross:sum(cajas,c=>c.m.gross),transactions:sum(cajas,c=>c.m.transactions),received,
   incomes:sum(cajas,c=>c.m.incomes),withdrawals:sum(cajas,c=>c.m.withdrawals),diferencia:cerradasCaja.length?sum(cerradasCaja,c=>c.m.difference||0):null};
  const fin=turno.closedAt||new Date().toISOString();
- const cerradas=pos.tables.filter(t=>t.paidAt&&!t.saleVoid&&t.paidAt>=turno.openedAt&&t.paidAt<=fin).length;
+ const cerradas=pos.tables.filter(t=>t.paidAt&&!t.saleVoid&&!esInterno(t)&&t.paidAt>=turno.openedAt&&t.paidAt<=fin).length;
  const propinasGarzon=agrupar(pagos.filter(p=>p.tip),p=>p.waiter&&p.waiter!=='Caja'?p.waiter:'Sin garzón (caja)',p=>p.tip);
  const propinasMedio=keys.map(k=>[payMethods[k],sum(pagos.filter(p=>p.method===k),p=>p.tip)]);
  return {cajas,pagos,m,cerradas,propinasGarzon,propinasMedio};
@@ -173,7 +174,7 @@ function cajaCard(c,editable){
  return `<section class="card caja-card" data-caja="${esc(s.id)}"><div class="caja-head"><h3>${esc(s.label)}</h3><span class="status ${s.status==='open'?'':'closed'}">${s.status==='open'?'● Abierta':'✓ Cerrada'}</span></div>
  <p class="hint">${esc(s.operator||'')} · Apertura ${esc(dt(s.openedAt))}${s.status==='closed'?` · Cierre ${esc(dt(s.closedAt))} por ${esc(s.closedBy||'')}`:''}</p>
  <div class="two"><div><h4>Cuadratura de efectivo</h4>${numberLabel('Fondo inicial',s.openingCash||0)}${numberLabel('Cobros en efectivo, con propina',m.received.efectivo)}${numberLabel('Ingresos a caja',m.incomes)}${numberLabel('Retiros de caja',-m.withdrawals)}${numberLabel('Efectivo esperado',m.expected,s.status!=='closed')}${s.status==='closed'?`${numberLabel('Efectivo contado',m.counted)}<div class="stat sum"><span>Diferencia</span><b class="${m.difference===0?'dif-ok':'dif-mal'}">${money(m.difference)}</b></div>`:''}</div>
- <div><h4>Cobros por medio (con propina)</h4>${metodos}${numberLabel('Total recibido',m.gross,true)}</div></div>
+ <div><h4>Cobros por medio (con propina)</h4>${metodos}${numberLabel('Total recibido',m.gross,true)}${numberLabel('Consumo interno y mermas (sin ingreso)',m.interno)}</div></div>
  ${s.status==='closed'?(s.closeNotes?`<div class="notice">Observaciones: ${esc(s.closeNotes)}</div>`:''):editable?`<div class="columns-small caja-forms"><section class="card"><h4>Ingreso o retiro de efectivo</h4><form id="movement-form"><div class="fields"><div class="field"><label for="move-type">Movimiento</label><select id="move-type"><option value="in">Ingreso</option><option value="out">Retiro</option></select></div><div class="field"><label for="move-amount">Monto (CLP)</label><input id="move-amount" type="number" min="1" step="1" inputmode="numeric" required></div></div><div class="field" style="margin-top:11px"><label for="move-reason">Motivo obligatorio</label><input id="move-reason" maxlength="250" placeholder="Ej. Pago de flete o reposición de sencillo" required></div><div class="form-actions"><button class="btn" type="submit">Registrar movimiento</button></div><p class="error" id="movement-error"></p></form></section><section class="card"><h4>Cerrar y cuadrar caja</h4><form id="close-form"><div class="field"><label for="cash-counted">Efectivo contado en caja (CLP)</label><input id="cash-counted" type="number" min="0" step="1" inputmode="numeric" required placeholder="0"></div><div class="field" style="margin-top:10px"><label for="cash-close-by">Responsable del cierre</label><input id="cash-close-by" maxlength="80" value="${esc(s.operator)}" required></div><div class="field" style="margin-top:10px"><label for="cash-close-notes">Observaciones (opcional)</label><textarea id="cash-close-notes" maxlength="700" placeholder="Diferencias, sobres, incidencias..."></textarea></div><div class="form-actions"><button class="btn green" type="submit">Cerrar caja y guardar cuadratura</button></div><p class="error" id="close-error"></p></form></section></div>`:''}
  </section>`;
 }
@@ -181,30 +182,40 @@ function vistaTurno(b,turno,pos){
  const d=turnoDatos(turno,b,pos),abierto=turno.status==='open',caja=d.cajas.find(c=>c.s.status==='open');
  const abiertas=mesasAbiertas(pos);
  const recibidas=(turno.recibidas||[]);
- const pRows=d.pagos.map(p=>[dt(p.at),p.caja,p.table,p.waiter||'—',(p.mode==='reversal'?'Reversa · ':'')+(payMethods[p.method]||p.method),money(p.amount),money(p.tip),money(p.gross)]);
+ const mesas=new Map(pos.tables.map(t=>[t.id,t]));
+ const cajaAbiertaIds=new Set(d.cajas.filter(c=>c.s.status==='open').map(c=>c.s.id));
+ const pagosAbiertos=new Set(d.cajas.filter(c=>cajaAbiertaIds.has(c.s.id)).flatMap(c=>(c.raw.payments||[]).map(p=>p.id)));
+ const pRows=d.pagos.filter(p=>p.method!=='interno').map(p=>{
+   const t=mesas.get(p.tableId),vivo=t?.payments?.find(x=>x.id===p.id),actual=vivo||p;
+   const permitido=!!vivo&&!t.saleVoid&&actual.mode!=='reversal'&&actual.amount>0;
+   const celdas=[dt(p.at),p.caja,p.table,p.waiter||'—'];
+   return `<tr>${celdas.map(v=>`<td>${esc(v)}</td>`).join('')}<td>${p.mode==='reversal'?'Reversa · ':''}${LaderaCobrosUI.selector(p.tableId,actual,!permitido||!pagosAbiertos.has(p.id)?'Caja cerrada o cobro no editable':'')}</td><td class="num">${money(p.amount)}</td><td class="num">${money(p.tip)}</td><td class="num">${money(p.gross)}</td><td>${LaderaCobrosUI.checkbox(p.tableId,actual,permitido)}</td></tr>`;
+ });
+ const tablaCobros=pRows.length?`<div class="table-wrap"><table><thead><tr>${['Fecha y hora','Caja','Mesa o venta','Garzón','Medio','Consumo','Propina','Recibido','Conciliado'].map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${pRows.join('')}</tbody></table></div>`:'<div class="empty">No hay cobros en este turno.</div>';
  const moves=d.cajas.flatMap(c=>(c.s.moves||[]).map(v=>[dt(v.at),c.s.label,v.type==='in'?'Ingreso':'Retiro',v.reason,(v.type==='in'?'+':'−')+money(v.amount)]));
  return `<div class="dash-top"><div><h2>${esc(turno.label)}</h2><p class="lead muted">${esc(turno.date)} · Abierto ${esc(dt(turno.openedAt))} por ${esc(turno.openedBy||'')}${turno.closedAt?` · Cerrado ${esc(dt(turno.closedAt))} por ${esc(turno.closedBy||'')}`:''}</p></div><span class="status ${abierto?'':'closed'}">${abierto?'● Turno abierto':'✓ Turno cerrado'}</span></div>
  ${abierto&&!caja?`<div class="notice warn">No hay una caja abierta: el POS no puede cobrar hasta abrir una.</div>`:''}
  ${recibidas.length?`<div class="notice">Mesas recibidas del turno anterior: ${recibidas.map(x=>esc((x.kind==='quick'?'Venta ':'Mesa ')+x.number)).join(', ')}.</div>`:''}
  <div class="kpis seis">${kpi('Ventas cobradas (consumo)',money(d.m.base),'positive')}${kpi('Propinas',money(d.m.tips))}${kpi('Total recibido',money(d.m.gross))}${kpi('Cobros',d.m.transactions)}${kpi('Mesas y ventas cerradas',d.cerradas)}${abierto?kpi('Mesas abiertas',abiertas.length,abiertas.length?'difference':''):kpi('Mesas transferidas',(turno.transferidas||[]).length)}</div>
- <div class="two"><section class="card"><h4>Medios de pago (incluye propina)</h4>${keys.map(k=>numberLabel(payMethods[k],d.m.received[k])).join('')}${numberLabel('Total recibido',d.m.gross,true)}</section>
+ <div class="two"><section class="card"><h4>Medios de pago (incluye propina)</h4>${keys.map(k=>numberLabel(payMethods[k],d.m.received[k])).join('')}${numberLabel('Total recibido',d.m.gross,true)}${numberLabel('Consumo interno y mermas (sin ingreso)',d.m.interno)}</section>
  <section class="card"><h4>Propinas</h4>${d.propinasMedio.map(([k,v])=>numberLabel(k,v)).join('')}${numberLabel('Total propinas',d.m.tips,true)}<div class="divider"></div><h4>Por garzón</h4>${d.propinasGarzon.length?d.propinasGarzon.map(([k,v])=>numberLabel(k,v)).join(''):'<p class="hint">Sin propinas registradas.</p>'}</section></div>
  <div class="section"><div class="filter-row"><h3>Cajas del turno · ${d.cajas.length}</h3>${d.m.diferencia!=null?`<span class="pill">Diferencia total de cajas cerradas: <b class="${d.m.diferencia===0?'dif-ok':'dif-mal'}">${money(d.m.diferencia)}</b></span>`:''}</div>
  ${d.cajas.map(c=>cajaCard(c,abierto)).join('')}${abierto&&!caja?formAbrirCaja(b,turno):''}${!d.cajas.length&&!abierto?'<p class="hint">Este turno no tuvo cajas.</p>':''}</div>
  <div class="section"><h3>Cierre del turno</h3>${abierto?`${caja?`<div class="notice red">Cierra «${esc(caja.s.label)}» antes de cerrar el turno: todas las cajas deben quedar cerradas.</div>`:''}${abiertas.length?`<div class="notice warn"><b>Hay ${abiertas.length} mesa${abiertas.length===1?'':'s'} abierta${abiertas.length===1?'':'s'}.</b> Al cerrar el turno serán transferidas al turno siguiente: ${abiertas.map(t=>esc(nombreMesa(t))+(t.cobradaAt?' (cobrada, falta boleta)':'')).join(', ')}.</div>`:''}<form id="turno-cierre-form"><div class="fields"><div class="field"><label for="turno-cierre-quien">Responsable del cierre</label><input id="turno-cierre-quien" maxlength="80" value="${esc(turno.openedBy||'')}" required></div><div class="field"><label for="turno-cierre-notas">Observaciones (opcional)</label><input id="turno-cierre-notas" maxlength="500"></div></div><div class="form-actions"><button class="btn primary" type="submit" id="turno-cerrar" ${caja?'disabled':''}>Cerrar turno</button></div><p class="error" id="turno-cierre-error"></p></form>`
   :`<div class="notice">Turno cerrado por <b>${esc(turno.closedBy||'')}</b> el ${esc(dt(turno.closedAt))}.${turno.notes?` Observaciones: ${esc(turno.notes)}.`:''}</div>${avisoPdf(turno)}<div id="erp-envio" data-turno="${esc(turno.id)}"></div>${(turno.transferidas||[]).length?`<div class="notice warn">Mesas transferidas al turno siguiente: ${turno.transferidas.map(x=>`${esc((x.kind==='quick'?'Venta ':'Mesa ')+x.number)}${x.saldo?` (saldo ${money(x.saldo)})`:''}`).join(', ')}.</div>`:''}`}</div>
  <div class="section"><div class="filter-row"><h3>Reportes del turno</h3><div class="report-group"><button class="btn" id="export-turno">↓ Resumen CSV</button><button class="btn" id="export-cajas">↓ Cuadraturas CSV</button><button class="btn" id="export-payments">↓ Cobros CSV</button><button class="btn" id="export-propinas">↓ Propinas CSV</button></div></div><p class="hint">Los cobros se atribuyen a la caja abierta al registrarlos. La venta por producto está en «Reportes de venta».</p></div>
- <section class="section"><h3>Cobros del turno · ${d.m.transactions}</h3>${table(['Fecha y hora','Caja','Mesa o venta','Garzón','Medio','Consumo','Propina','Recibido'],pRows)}</section>
+ <section class="section"><h3>Cobros del turno · ${d.m.transactions}</h3>${tablaCobros}</section>
+ <section class="section"><h3>Consumo interno y mermas · ${money(d.m.interno)}</h3>${table(['Fecha y hora','Caja','Mesa o venta','Garzón','Valor referencial'],d.pagos.filter(p=>p.method==='interno').map(p=>[dt(p.at),p.caja,p.table,p.waiter||'—',money(p.amount)]),'Sin consumos internos en este turno.')}</section>
  <section class="section"><h3>Movimientos de efectivo</h3>${table(['Fecha y hora','Caja','Movimiento','Motivo','Importe'],moves)}</section>`;
 }
 function vistaResumen(b,pos){
  const filas=b.turnos.slice().sort(byDate).reverse().map(t=>{const d=turnoDatos(t,b,pos);return {t,d}});
- const rows=filas.map(({t,d})=>[t.date,t.label,t.status==='open'?'Abierto':'Cerrado',d.cajas.length,d.m.transactions,money(d.m.base),money(d.m.tips),money(d.m.gross),d.m.diferencia==null?'—':money(d.m.diferencia)]);
- const tot={base:sum(filas,x=>x.d.m.base),tips:sum(filas,x=>x.d.m.tips),gross:sum(filas,x=>x.d.m.gross),n:sum(filas,x=>x.d.m.transactions)};
+ const rows=filas.map(({t,d})=>[t.date,t.label,t.status==='open'?'Abierto':'Cerrado',d.cajas.length,d.m.transactions,money(d.m.base),money(d.m.tips),money(d.m.gross),money(d.m.interno),d.m.diferencia==null?'—':money(d.m.diferencia)]);
+ const tot={interno:sum(filas,x=>x.d.m.interno),base:sum(filas,x=>x.d.m.base),tips:sum(filas,x=>x.d.m.tips),gross:sum(filas,x=>x.d.m.gross),n:sum(filas,x=>x.d.m.transactions)};
  return {html:`<div class="dash-top"><div><h2>Resumen por turno</h2><p class="lead muted">Ventas cobradas, propinas y cuadraturas de cada turno.</p></div><button class="btn" id="export-resumen" type="button">↓ Resumen CSV</button></div>
- <div class="kpis">${kpi('Ventas cobradas (consumo)',money(tot.base),'positive')}${kpi('Propinas',money(tot.tips))}${kpi('Total recibido',money(tot.gross))}${kpi('Turnos',filas.length)}</div>
- ${table(['Fecha','Turno','Estado','Cajas','Cobros','Consumo','Propinas','Total recibido','Diferencia de caja'],rows,'Todavía no hay turnos.')}`,
- csv:[['Fecha comercial','Turno','Estado','Abierto','Cerrado','Cajas','Cobros','Consumo CLP','Propinas CLP','Total recibido CLP','Efectivo CLP','Débito CLP','Crédito CLP','Transferencia CLP','Diferencia de caja CLP','Mesas transferidas'],...filas.map(({t,d})=>[t.date,t.label,t.status,dt(t.openedAt),dt(t.closedAt),d.cajas.length,d.m.transactions,d.m.base,d.m.tips,d.m.gross,...keys.map(k=>d.m.received[k]),d.m.diferencia??'',(t.transferidas||[]).length])]};
+ <div class="kpis">${kpi('Ventas cobradas (consumo)',money(tot.base),'positive')}${kpi('Propinas',money(tot.tips))}${kpi('Total recibido',money(tot.gross))}${kpi('Consumo interno y mermas',money(tot.interno))}${kpi('Turnos',filas.length)}</div>
+ ${table(['Fecha','Turno','Estado','Cajas','Cobros','Consumo','Propinas','Total recibido','Consumo interno y mermas','Diferencia de caja'],rows,'Todavía no hay turnos.')}`,
+ csv:[['Fecha comercial','Turno','Estado','Abierto','Cerrado','Cajas','Cobros','Consumo CLP','Propinas CLP','Total recibido CLP','Efectivo CLP','Débito histórico CLP','Crédito histórico CLP','Transferencia CLP','Getnet CLP','MercadoPago CLP','Consumo interno y mermas CLP','Diferencia de caja CLP','Mesas transferidas'],...filas.map(({t,d})=>[t.date,t.label,t.status,dt(t.openedAt),dt(t.closedAt),d.cajas.length,d.m.transactions,d.m.base,d.m.tips,d.m.gross,...keys.map(k=>d.m.received[k]),d.m.interno,d.m.diferencia??'',(t.transferidas||[]).length])]};
 }
 function vistaAntiguas(b,pos){
  const cajas=sinTurno(b).map(s=>cajaDatos(s,pos));
@@ -282,9 +293,9 @@ function conectarTurno(b,turno,pos){
  $('pdf-ver')?.addEventListener('click',()=>verPdf(turno.cierrePdf.nombre,estadoPdf.get(turno.id)?.carpeta));
  $('pdf-generar')?.addEventListener('click',()=>emitirPdfCierre(turno.id,{tardio:!estadoPdf.get(turno.id)?.error}));
  pintarErp();
- $('export-turno').onclick=()=>download([['Turno','Fecha comercial','Estado','Abierto por','Apertura','Cerrado por','Cierre','Cajas','Cobros','Consumo CLP','Propinas CLP','Total recibido CLP','Efectivo CLP','Débito CLP','Crédito CLP','Transferencia CLP','Ingresos manuales CLP','Retiros manuales CLP','Diferencia de cajas CLP','Mesas y ventas cerradas','Mesas transferidas'],[turno.label,turno.date,turno.status,turno.openedBy,dt(turno.openedAt),turno.closedBy||'',dt(turno.closedAt),d.cajas.length,d.m.transactions,d.m.base,d.m.tips,d.m.gross,...keys.map(k=>d.m.received[k]),d.m.incomes,d.m.withdrawals,d.m.diferencia??'',d.cerradas,(turno.transferidas||[]).length]],prefix+'_Turno.csv');
- $('export-cajas').onclick=()=>download([['Caja','Estado','Cajero','Apertura','Cierre','Responsable cierre','Fondo inicial CLP','Efectivo CLP','Débito CLP','Crédito CLP','Transferencia CLP','Ingresos CLP','Retiros CLP','Efectivo esperado CLP','Efectivo contado CLP','Diferencia CLP','Observaciones'],...d.cajas.map(({s,m})=>[s.label,s.status,s.operator,dt(s.openedAt),dt(s.closedAt),s.closedBy||'',s.openingCash||0,...keys.map(k=>m.received[k]),m.incomes,m.withdrawals,m.expected,m.counted??'',m.difference??'',s.closeNotes||''])],prefix+'_Cuadraturas.csv');
- $('export-payments').onclick=()=>download([['Fecha','Caja','Mesa / Venta','Cliente','Garzón','Medio','Consumo CLP','Propina CLP','Recibido CLP','Modo'],...d.pagos.map(p=>[dt(p.at),p.caja,p.table,p.client,p.waiter,payMethods[p.method]||p.method,p.amount,p.tip,p.gross,p.mode])],prefix+'_Cobros.csv');
+ $('export-turno').onclick=()=>download([['Turno','Fecha comercial','Estado','Abierto por','Apertura','Cerrado por','Cierre','Cajas','Cobros','Consumo CLP','Propinas CLP','Total recibido CLP','Efectivo CLP','Débito histórico CLP','Crédito histórico CLP','Transferencia CLP','Getnet CLP','MercadoPago CLP','Consumo interno y mermas CLP','Ingresos manuales CLP','Retiros manuales CLP','Diferencia de cajas CLP','Mesas y ventas cerradas','Mesas transferidas'],[turno.label,turno.date,turno.status,turno.openedBy,dt(turno.openedAt),turno.closedBy||'',dt(turno.closedAt),d.cajas.length,d.m.transactions,d.m.base,d.m.tips,d.m.gross,...keys.map(k=>d.m.received[k]),d.m.interno,d.m.incomes,d.m.withdrawals,d.m.diferencia??'',d.cerradas,(turno.transferidas||[]).length]],prefix+'_Turno.csv');
+ $('export-cajas').onclick=()=>download([['Caja','Estado','Cajero','Apertura','Cierre','Responsable cierre','Fondo inicial CLP','Efectivo CLP','Débito histórico CLP','Crédito histórico CLP','Transferencia CLP','Getnet CLP','MercadoPago CLP','Consumo interno y mermas CLP','Ingresos CLP','Retiros CLP','Efectivo esperado CLP','Efectivo contado CLP','Diferencia CLP','Observaciones'],...d.cajas.map(({s,m})=>[s.label,s.status,s.operator,dt(s.openedAt),dt(s.closedAt),s.closedBy||'',s.openingCash||0,...keys.map(k=>m.received[k]),m.interno,m.incomes,m.withdrawals,m.expected,m.counted??'',m.difference??'',s.closeNotes||''])],prefix+'_Cuadraturas.csv');
+ $('export-payments').onclick=()=>download([['Fecha','Caja','Mesa / Venta','Cliente','Garzón','Medio','Venta CLP','Consumo interno y mermas CLP','Propina CLP','Recibido CLP','Modo','Conciliado'],...d.pagos.map(p=>[dt(p.at),p.caja,p.table,p.client,p.waiter,payMethods[p.method]||p.method,p.method==='interno'?0:p.amount,p.method==='interno'?p.amount:0,p.tip,p.gross,p.mode,p.method==='interno'||p.mode==='reversal'?'—':(pos.tables.find(t=>t.id===p.tableId)?.payments?.find(x=>x.id===p.id)?.conciliado?'Sí':'No')])],prefix+'_Cobros.csv');
  $('export-propinas').onclick=()=>download([['Garzón','Propinas CLP'],...d.propinasGarzon,[],['Medio','Propinas CLP'],...d.propinasMedio],prefix+'_Propinas.csv');
 }
 // --- PDF de cierre de turno ---
@@ -298,7 +309,7 @@ const dentroTurno=turno=>iso=>!!iso&&iso>=turno.openedAt&&iso<=(turno.closedAt||
 function ventaProductos(turno,pos){
  const dentro=dentroTurno(turno),mapa=new Map(),anulaciones=[];
  for(const t of pos.tables){
-  if(t.saleVoid)continue;
+  if(t.saleVoid||esInterno(t))continue;
   for(const i of Array.isArray(t.items)?t.items:[]){
    const at=i.confirmedAt||t.openedAt,qty=Number(i.qty)||0;if(!dentro(at)||qty<=0)continue;
    const cat=i.category==='bebida'?'bebida':'comida',k=cat+'|'+(i.name||'Producto'),p=mapa.get(k)||{nombre:i.name||'Producto',cat,qty:0,monto:0};
@@ -319,7 +330,7 @@ async function documentosTurno(turno,b,pos){
  const docs=[],sinDoc=[],reversas=[];
  for(const t of pos.tables){
   for(const p of Array.isArray(t.payments)?t.payments:[]){
-   if(!cajas.has(p.shiftId))continue;
+   if(!cajas.has(p.shiftId)||p.method==='interno')continue;
    if(p.mode==='reversal'){reversas.push(p);continue;}
    if(!p.fiscal){sinDoc.push(p);continue;}
    if(p.fiscal.diferida)continue; // abono: lo documenta la boleta de cierre de la cuenta
@@ -344,7 +355,7 @@ function estadoDoc(d,consultado){
 function informeCierre(turno,b,pos,f,{tardio=false}={}){
  const d=turnoDatos(turno,b,pos),v=ventaProductos(turno,pos);
  const filaMedio=k=>{const xs=d.pagos.filter(p=>p.method===k);return [payMethods[k],num(xs.length),money(sum(xs,p=>p.amount)),money(sum(xs,p=>p.tip)),money(sum(xs,p=>p.gross))];};
- const otros=d.pagos.filter(p=>!keys.includes(p.method));
+ const internos=d.pagos.filter(p=>p.method==='interno'),otros=d.pagos.filter(p=>p.method!=='interno'&&!keys.includes(p.method));
  const fondo=sum(d.cajas,c=>Number(c.s.openingCash)||0),esperado=sum(d.cajas,c=>c.m.expected),contado=sum(d.cajas.filter(c=>c.m.counted!=null),c=>c.m.counted);
  const obsCajas=d.cajas.filter(c=>c.s.closeNotes).map(c=>`${c.s.label}: ${c.s.closeNotes}`).join(' · ');
  const moves=d.cajas.flatMap(c=>(c.s.moves||[]).map(m=>({...m,caja:c.s.label}))).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
@@ -363,7 +374,8 @@ function informeCierre(turno,b,pos,f,{tardio=false}={}){
  const bloques=[
   {tipo:'tabla',titulo:'Medios de pago',columnas:[{t:'Medio',w:2},{t:'Cobros',a:'d',w:.9},{t:'Consumo',a:'d',w:1.3},{t:'Propina',a:'d',w:1.2},{t:'Total recibido',a:'d',w:1.4}],
    filas:[...keys.map(filaMedio),...(otros.length?[['Otros medios',num(otros.length),money(sum(otros,p=>p.amount)),money(sum(otros,p=>p.tip)),money(sum(otros,p=>p.gross))]]:[])],
-   total:['Total',num(d.pagos.length),money(d.m.base),money(d.m.tips),money(d.m.gross)]},
+   total:['Total',num(d.m.transactions),money(d.m.base),money(d.m.tips),money(d.m.gross)]},
+  {tipo:'tabla',titulo:'Consumo interno y mermas (no son ventas)',vacio:'Sin consumos internos.',columnas:[{t:'Mesa',w:1},{t:'Caja',w:1},{t:'Fecha',w:1.5},{t:'Valor referencial',a:'d',w:1.5}],filas:internos.map(p=>[p.table,p.caja,corto(p.at),money(p.amount)]),total:internos.length?['Total','','',money(d.m.interno)]:null},
   {tipo:'tabla',titulo:`Cajas y cuadraturas · ${d.cajas.length}`,nota:obsCajas?'Observaciones de cierre — '+obsCajas:'',vacio:'Este turno no tuvo cajas.',
    columnas:[{t:'Caja',w:1.3},{t:'Cajero o cajera',w:1.4},{t:'Apertura',w:1.1},{t:'Cierre',w:1.1},{t:'Fondo inicial',a:'d',w:1.1},{t:'Esperado',a:'d',w:1.1},{t:'Contado',a:'d',w:1.1},{t:'Diferencia',a:'d',w:1.1}],
    filas:d.cajas.map(({s,m})=>[s.label,s.operator||'',corto(s.openedAt),s.status==='closed'?corto(s.closedAt):'Abierta',money(s.openingCash||0),money(m.expected),m.counted==null?'—':money(m.counted),m.difference==null?'—':money(m.difference)]),
@@ -388,8 +400,8 @@ function informeCierre(turno,b,pos,f,{tardio=false}={}){
   {tipo:'tabla',titulo:'Mesas que pasan al turno siguiente',nota:recibidas.length?`Este turno recibió del anterior: ${recibidas.join(', ')}.`:'',vacio:'No quedaron mesas abiertas al cerrar el turno.',
    columnas:[{t:'Mesa o venta',w:1.2},{t:'Cliente',w:2.4},{t:'Estado',w:2},{t:'Saldo por cobrar',a:'d',w:1.3}],
    filas:(turno.transferidas||[]).map(x=>{const t=pos.tables.find(y=>y.id===x.id);return [(x.kind==='quick'?'Venta ':'Mesa ')+x.number,x.customer||'',t?.cobradaAt&&!t.paidAt?'Cobrada · falta boleta':x.saldo?'Abierta con saldo':'Abierta',money(x.saldo)];})},
-  {tipo:'tabla',titulo:`Cobros del turno · ${d.pagos.length}`,vacio:'Sin cobros en este turno.',columnas:[{t:'Fecha y hora',w:1.05},{t:'Caja',w:.9},{t:'Mesa o venta',w:1},{t:'Garzón',w:1.1},{t:'Medio',w:1.3},{t:'Consumo',a:'d',w:1},{t:'Propina',a:'d',w:.9},{t:'Recibido',a:'d',w:1}],
-   filas:d.pagos.map(p=>[corto(p.at),p.caja,p.table,p.waiter||'—',(p.mode==='reversal'?'Reversa · ':'')+(payMethods[p.method]||p.method||''),money(p.amount),money(p.tip),money(p.gross)]),
+  {tipo:'tabla',titulo:`Cobros del turno · ${d.m.transactions}`,vacio:'Sin cobros en este turno.',columnas:[{t:'Fecha y hora',w:1.05},{t:'Caja',w:.9},{t:'Mesa o venta',w:1},{t:'Garzón',w:1.1},{t:'Medio',w:1.3},{t:'Consumo',a:'d',w:1},{t:'Propina',a:'d',w:.9},{t:'Recibido',a:'d',w:1}],
+   filas:d.pagos.filter(p=>p.method!=='interno').map(p=>[corto(p.at),p.caja,p.table,p.waiter||'—',(p.mode==='reversal'?'Reversa · ':'')+(payMethods[p.method]||p.method||''),money(p.amount),money(p.tip),money(p.gross)]),
    total:d.pagos.length?['Total','','','','',money(d.m.base),money(d.m.tips),money(d.m.gross)]:null},
   ...(turno.notes?[{tipo:'texto',titulo:'Observaciones del cierre',parrafos:[turno.notes]}]:[]),
   {tipo:'firmas',etiquetas:[`Responsable del cierre: ${turno.closedBy||''}`,'Revisado por']},
@@ -400,7 +412,7 @@ function informeCierre(turno,b,pos,f,{tardio=false}={}){
    cfg?.activa?`Boletas: ${cfg.proveedor||'eFactura'} · RUT ${cfg.emisor?.rut||''} · local ${cfg.emisor?.local||''} · ${cfg.puesto||''}`:'Boletas electrónicas apagadas: los cobros se registraron sin documento tributario.',
    ...(tardio?['Documento generado después del cierre con los datos guardados del turno.']:[])],
   kpis:[{etiqueta:'Ventas cobradas (consumo)',valor:money(d.m.base)},{etiqueta:'Propinas',valor:money(d.m.tips)},{etiqueta:'Total recibido',valor:money(d.m.gross)},
-   {etiqueta:'Cobros',valor:num(d.m.transactions)},{etiqueta:'Mesas y ventas cerradas',valor:num(d.cerradas)},
+   {etiqueta:'Consumo interno y mermas',valor:money(d.m.interno)},{etiqueta:'Cobros',valor:num(d.m.transactions)},{etiqueta:'Mesas y ventas cerradas',valor:num(d.cerradas)},
    {etiqueta:'Diferencia de cajas',valor:d.m.diferencia==null?'—':money(d.m.diferencia),alerta:!!d.m.diferencia}],
   bloques,
  };
@@ -490,7 +502,8 @@ $('ver-resumen').addEventListener('click',()=>{vista='resumen';render()});
 $('filter-date').addEventListener('input',e=>{filterDate=e.target.value;render()});
 $('today-filter').addEventListener('click',()=>{filterDate=day();$('filter-date').value=filterDate;render()});
 $('all-filter').addEventListener('click',()=>{filterDate='';$('filter-date').value='';render()});
-$('reload').addEventListener('click',render);$('print').addEventListener('click',()=>print());
+$('content').addEventListener('change',e=>LaderaCobrosUI.cambio(e,{responsable:cajaAbierta(getBook())?.operator||'',actualizar:async()=>{await Ladera.refresh();Ladera.historial.invalidar();render();}}));
+$('reload').addEventListener('click',async()=>{Ladera.historial.invalidar();await Ladera.refresh();render();});$('print').addEventListener('click',()=>print());
 // Otra pantalla cambió datos: se vuelve a pintar conservando lo que se estaba escribiendo.
 const onExternalUpdate=()=>{
   const focusId=document.activeElement?.id;

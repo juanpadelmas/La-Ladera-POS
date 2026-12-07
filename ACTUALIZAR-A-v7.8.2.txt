@@ -1,0 +1,4 @@
+La Ladera POS v7.8.2
+
+- UI móvil: Cambiar mesa y Fusionar mesas ahora ocupan menos espacio vertical en teléfonos.
+- Ficha de mesa: nuevo campo amplio de notas al final, con guardado automático.

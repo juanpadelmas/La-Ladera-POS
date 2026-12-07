@@ -12,7 +12,7 @@ const LaderaFiscal = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n || 0);
   const hora = iso => iso ? new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso)) : '';
-  const medios = { efectivo: 'Efectivo', debito: 'Débito', credito: 'Crédito', transferencia: 'Transferencia' };
+  const medios = {getnet:'Getnet',mercadopago:'MercadoPago',efectivo:'Efectivo',transferencia:'Transferencia',interno:'Consumo interno y mermas',debito:'Débito (histórico)',credito:'Crédito (histórico)'};
   const docNombre = { boleta39: 'Boleta 39', factura33: 'Factura 33', otro_canal: 'Otro canal' };
 
   let config = null, conexion = 'desconocida', fuente = { mesas: () => [] };
@@ -56,6 +56,7 @@ const LaderaFiscal = (() => {
   }
 
   function seccionCobro(draft) {
+    if(draft.method==='interno')return '<p class="small-note">Consumo interno y mermas: sin boleta, sin propina y sin dinero recibido.</p>';
     if (!activa()) return '';
     const doc = draft.doc || documentoPorDefecto(draft.method);
     const otro = doc !== 'boleta39';
@@ -69,6 +70,7 @@ const LaderaFiscal = (() => {
   }
 
   function prepararIntencion(t, pago, draft, mesa) {
+    if(pago.method==='interno')return null;
     if (!activa()) return null;
     const documento = draft.doc || documentoPorDefecto(pago.method);
     const nota = String(draft.docNote || '').trim();
@@ -86,6 +88,7 @@ const LaderaFiscal = (() => {
 
   // Texto de ayuda del diálogo de cobro según el modo y si el cobro termina la venta.
   function textoCobro(draft, cierra) {
+    if(draft.method==='interno')return 'Sin emisión de boleta.';
     if (!activa()) return '';
     const documento = draft.doc || documentoPorDefecto(draft.method);
     if (documento !== 'boleta39') return 'Sin boleta para este cobro.';
@@ -227,6 +230,8 @@ const LaderaFiscal = (() => {
         filas.push(`<div class="fiscal-fila"><div class="fiscal-cobro"><strong>Abono ${money(p.amount)}</strong><span>${sub(p)}</span></div>
           <div class="fiscal-chips"><span class="fiscal-chip ok">✓ Cobro registrado</span><span class="fiscal-chip ${cierre ? 'ok' : 'neutral'}">${cierre ? 'Incluido en la boleta de cierre' : 'Abono · la boleta sale al terminar la venta'}</span></div></div>`);
       } else filas.push(filaDocumento(`Cobro ${money(p.amount)}`, sub(p), p.fiscal, '<span class="fiscal-chip ok">✓ Cobro registrado</span>'));
+      const x=p.fiscal.diferida?cierre:p.fiscal,v=x?.clave?estados.get(x.clave):null;
+      if(p.fiscal.documento==='boleta39'&&(!x?.clave||['sin_registro','rechazada','fuera_de_plazo'].includes(v?.estado)))filas.push(`<div class="fiscal-acciones"><button type="button" class="btn" data-fiscal-action="corregir" data-pago="${esc(p.id)}">Cambiar medio / Revocar cobro</button></div>`);
     }
     return `<div class="fiscal-bloque" data-fiscal-mesa="${esc(t.id)}"><div class="fiscal-titulo">Documentos tributarios</div>${filas.join('')}</div>`;
   }
@@ -363,22 +368,40 @@ const LaderaFiscal = (() => {
   }
 
   // ---------- Panel de boletas y conciliación ----------
-  async function abrirPanel() {
+  // Cierra primero el menú: no dejamos dos diálogos modales activos al entrar por el menú.
+  async function abrirPanel(pagoId=null) {
+    const menu=$('menu-dialog');if(menu?.open)menu.close();
     let d = $('fiscal-panel-dialog');
     if (!d) {
       d = document.createElement('dialog');
       d.id = 'fiscal-panel-dialog'; d.className = 'fiscal-panel';
       d.innerHTML = `<div class="dialog-inner"><div class="dialog-header"><div><h2>Cobros y boletas</h2><p class="dialog-desc" data-panel-desc></p></div><button type="button" class="close" data-panel="cerrar" aria-label="Cerrar">×</button></div>
         <div class="field fiscal-responsable"><label for="fiscal-responsable">Responsable de la corrección o conciliación</label><input id="fiscal-responsable" maxlength="80" autocomplete="off" placeholder="Nombre de quien revisa"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><input type="search" data-cobro-search placeholder="Buscar mesa, cliente, folio, medio…" aria-label="Buscar cobros" style="flex:1;min-width:180px"><select data-cobro-filter aria-label="Filtrar cobros"><option value="todos">Todos los cobros</option><option value="boletas">Sólo boletas emitidas</option><option value="sin">Sin boleta emitida</option><option value="revocados">Revocados</option></select></div><div data-cobro-count class="hint"></div><div data-panel-body></div><details><summary>Libro fiscal y conciliación (hoy e incidencias)</summary><div data-fiscal-extra></div></details><div class="error" data-panel-error role="alert"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0"><input type="search" data-cobro-search placeholder="Buscar mesa, cliente, folio, medio…" aria-label="Buscar cobros" style="flex:1;min-width:180px"><select data-cobro-filter aria-label="Filtrar cobros"><option value="todos">Todos los cobros</option><option value="boletas">Sólo boletas emitidas</option><option value="sin">Sin boleta emitida</option><option value="revocados">Revocados</option><option value="conciliados">Conciliados</option><option value="no_conciliados">Pendientes de conciliar</option></select></div><div data-cobro-count class="hint"></div><div data-panel-body></div><details><summary>Libro fiscal y conciliación (hoy e incidencias)</summary><div data-fiscal-extra></div></details><div class="error" data-panel-error role="alert"></div>
         <div class="dialog-footer"><button type="button" class="btn" data-panel="csv">↓ Exportar boletas (CSV)</button><button type="button" class="btn btn-accent" data-panel="actualizar">Actualizar</button></div></div>`;
       document.body.append(d);
       d.addEventListener('click', e => accionPanel(e, d));
+      d.addEventListener('change',e=>LaderaCobrosUI.cambio(e,{responsable:d.querySelector('#fiscal-responsable').value,solicitar:solicitarCambioMedio,actualizar:async()=>{await fuente.actualizar?.();await pintarPanel(d);avisar();},error:m=>d.querySelector('[data-panel-error]').textContent=m}));
       d.querySelector('[data-cobro-search]').addEventListener('input',()=>filtrarCobros(d));
       d.querySelector('[data-cobro-filter]').addEventListener('change',()=>filtrarCobros(d));
     }
+    if(pagoId){d.querySelector('[data-cobro-search]').value=pagoId;d.querySelector('[data-cobro-filter]').value='todos';}
+    else {d.querySelector('[data-cobro-search]').value='';d.querySelector('[data-cobro-filter]').value='todos';}
     if (!d.open) d.showModal();
     await pintarPanel(d);
+  }
+
+  // Formulario real del POS, no prompt del navegador (puede quedar suprimido en modo caja).
+  function solicitarCambioMedio({anterior,nuevo,responsable}) {
+    return new Promise(resolve=>{
+      const d=document.createElement('dialog');d.className='fiscal-editor-medio';
+      d.innerHTML=`<form class="dialog-inner"><div class="dialog-header"><div><h2>Cambiar medio de pago</h2><p class="dialog-desc">${esc(anterior)} → ${esc(nuevo)}</p></div></div><div class="dialog-fields"><div class="field"><label>Responsable<input name="responsable" required minlength="2" maxlength="80" value="${esc(responsable)}" autocomplete="off"></label></div><div class="field"><label>Motivo de la corrección<input name="motivo" required minlength="3" maxlength="300" placeholder="Ej. Se seleccionó el terminal incorrecto" autocomplete="off"></label></div><p class="hint">No se cambia el importe ni la boleta. Si estaba conciliado, volverá a pendiente.</p><p class="error" role="alert" data-editor-error></p></div><div class="dialog-footer"><button type="button" class="btn" data-cancelar-medio>Cancelar</button><button class="btn btn-accent" type="submit">Guardar cambio</button></div></form>`;
+      const form=d.querySelector('form');let resultado=null;
+      d.addEventListener('close',()=>{d.remove();resolve(resultado);},{once:true});
+      d.querySelector('[data-cancelar-medio]').addEventListener('click',()=>d.close());
+      form.addEventListener('submit',e=>{e.preventDefault();const por=form.elements.responsable.value.trim(),motivo=form.elements.motivo.value.trim();if(por.length<2||motivo.length<3){d.querySelector('[data-editor-error]').textContent='Completa el responsable y el motivo.';return;}resultado={responsable:por,motivo};d.close();});
+      document.body.append(d);d.showModal();form.elements[responsable.trim().length>=2?'motivo':'responsable'].focus();
+    });
   }
 
   async function datosCobros(ruta, cuerpo) {
@@ -389,7 +412,7 @@ const LaderaFiscal = (() => {
   function filtrarCobros(d) {
     const q=normalizar(d.querySelector('[data-cobro-search]').value), f=d.querySelector('[data-cobro-filter]').value;
     const filas=[...d.querySelectorAll('[data-cobro-row]')];let n=0;
-    for(const tr of filas){const pasa=(!q||normalizar(tr.dataset.buscar).includes(q))&&(f==='todos'||f==='boletas'&&tr.dataset.emitida==='1'||f==='sin'&&tr.dataset.emitida==='0'&&tr.dataset.revocado==='0'||f==='revocados'&&tr.dataset.revocado==='1');tr.hidden=!pasa;if(pasa)n++;}
+    for(const tr of filas){const pasa=(!q||normalizar(tr.dataset.buscar).includes(q))&&(f==='todos'||f==='boletas'&&tr.dataset.emitida==='1'||f==='sin'&&tr.dataset.emitida==='0'&&tr.dataset.revocado==='0'||f==='revocados'&&tr.dataset.revocado==='1'||f==='conciliados'&&tr.dataset.conciliado==='1'||f==='no_conciliados'&&tr.dataset.conciliado==='0');tr.hidden=!pasa;if(pasa)n++;}
     d.querySelector('[data-cobro-count]').textContent=`${n} de ${filas.length} cobros · Los revocados no suman a caja.`;
     d.querySelector('[data-cobro-empty]').hidden=n>0;
   }
@@ -400,23 +423,23 @@ const LaderaFiscal = (() => {
     let filas=[];
     try { filas=(await datosCobros('cobros')).cobros; } catch(err) {
       error.textContent=err.message+' Revocar requiere el servidor local.';
-      filas=fuente.mesas().flatMap(t=>[...(t.payments||[]),...(t.revokedPayments||[])].map(p=>({mesaId:t.id,mesa:'Mesa '+t.number,cliente:t.customer,p,x:p.fiscal?.clave?p.fiscal:t.fiscalCierre?.pagos?.includes(p.id)?t.fiscalCierre:p.fiscal,fecha:p.at?.slice(0,10),bloqueo:'Servidor no disponible'})));
+      filas=fuente.mesas().flatMap(t=>[...(t.payments||[]),...(t.revokedPayments||[])].map(p=>({mesaId:t.id,mesa:'Mesa '+t.number,cliente:t.customer,p,x:p.fiscal?.clave?p.fiscal:t.fiscalCierre?.pagos?.includes(p.id)?t.fiscalCierre:p.fiscal,fecha:p.at?.slice(0,10),bloqueo:'Servidor no disponible',bloqueoMedio:'Servidor no disponible',conciliable:false})));
     }
     const revocadas=new Set(filas.filter(r=>r.p.revocadoAt).flatMap(r=>[r.p.fiscal?.clave,r.p.cierreRevocado?.clave]).filter(Boolean));
     for(const c of revocadas)estados.delete(c);
     for(const r of filas)if(r.x?.clave&&!revocadas.has(r.x.clave)){if(r.documento)estados.set(r.x.clave,r.documento);else if(mismoEmisor(r.x)&&dentroDeVentana(r.x)&&!enCurso.has(r.x.clave))estados.set(r.x.clave,{clave:r.x.clave,estado:'sin_registro'});}
-    const fila=({mesaId,mesa,cliente,p,x,fecha,documento:v,bloqueo})=>{
+    const fila=({mesaId,mesa,cliente,p,x,fecha,documento:v,bloqueo,bloqueoMedio,conciliable})=>{
       const rev=!!p.revocadoAt, emitida=!!v?.folio||['emitida','firmada'].includes(v?.estado);
-      const fiscal=rev?{css:'neutral',texto:'Revocado'}:v?.folio?{css:'ok',texto:'Boleta 39 · Folio '+v.folio}:x?.clave?(!v&&!dentroDeVentana(x)?{css:'neutral',texto:'Sin boleta emitida · fuera de plazo'}:estadoDocumento(x)):x?.diferida?{css:'alerta',texto:'Abono · sin boleta todavía'}:{css:'neutral',texto:'Sin boleta'};
+      const fiscal=rev?{css:'neutral',texto:'Revocado'}:p.method==='interno'?{css:'neutral',texto:'Consumo interno · sin boleta'}:v?.folio?{css:'ok',texto:'Boleta 39 · Folio '+v.folio}:x?.clave?(!v&&!dentroDeVentana(x)?{css:'neutral',texto:'Sin boleta emitida · fuera de plazo'}:estadoDocumento(x)):x?.diferida?{css:'alerta',texto:'Abono · sin boleta todavía'}:{css:'neutral',texto:'Sin boleta'};
       const i=x?.clave&&!rev?estadoImpresion(x):null;
       const emitir=!rev&&x?.clave&&fiscal.emitir&&!v?`<button class="btn btn-good" data-panel="enviar" data-clave="${esc(x.clave)}">Emitir e imprimir</button>`:'';
       const acciones=rev?'—':(v&&activa()?accionesConciliacion(v):emitir)||'—';
       const revocar=!rev&&!bloqueo&&!emitida?`<button class="btn btn-danger" data-panel="revocar" data-mesa="${esc(mesaId)}" data-pago="${esc(p.id)}">Revocar cobro</button>`:!rev&&bloqueo?`<small class="hint">${esc(bloqueo)}</small>`:'';
       const buscar=[fecha,mesa,cliente,p.id,p.method,medios[p.method],p.amount,p.tip,v?.folio,v?.externoId,fiscal.texto,p.motivoRevocacion].join(' ');
-      return `<tr data-cobro-row data-buscar="${esc(buscar)}" data-emitida="${emitida&&!rev?1:0}" data-revocado="${rev?1:0}"><td>${esc(hora(p.at))}<br><small>${esc(fecha)}</small></td><td>${esc(mesa)}<br><small>${esc(cliente||'')}</small></td><td class="num">${money(p.amount)}<br><small>${esc(medios[p.method]||p.method)}${p.tip?' · propina '+money(p.tip):''}</small></td><td><span class="fiscal-chip ${fiscal.css}">${esc(fiscal.texto)}</span>${x?.modo==='cierre'&&!rev?'<br><small>Boleta conjunta de abonos</small>':''}${rev?`<br><small>${esc(p.motivoRevocacion)} · ${esc(p.responsableRevocacion)} · ${esc(p.revocadoAt)}</small>`:''}${v?.reversa&&!rev?'<br><small>Reversa: requiere conciliación tributaria</small>':''}</td><td>${i?`<span class="fiscal-chip ${i.css}">${esc(i.texto)}</span>`:'—'}</td><td><div class="fiscal-acciones">${acciones}${revocar}</div></td></tr>`;
+      return `<tr data-cobro-row data-buscar="${esc(buscar)}" data-emitida="${emitida&&!rev?1:0}" data-revocado="${rev?1:0}" data-conciliado="${conciliable?(p.conciliado?1:0):'na'}"><td>${esc(hora(p.at))}<br><small>${esc(fecha)}</small></td><td>${esc(mesa)}<br><small>${esc(cliente||'')}</small></td><td class="num">${money(p.amount)}${p.tip?`<br><small>Propina ${money(p.tip)}</small>`:''}</td><td class="fiscal-medio">${LaderaCobrosUI.selector(mesaId,p,bloqueoMedio)}</td><td><span class="fiscal-chip ${fiscal.css}">${esc(fiscal.texto)}</span>${x?.modo==='cierre'&&!rev?'<br><small>Boleta conjunta de abonos</small>':''}${rev?`<br><small>${esc(p.motivoRevocacion)} · ${esc(p.responsableRevocacion)} · ${esc(p.revocadoAt)}</small>`:''}${v?.reversa&&!rev?'<br><small>Reversa: requiere conciliación tributaria</small>':''}</td><td>${i?`<span class="fiscal-chip ${i.css}">${esc(i.texto)}</span>`:'—'}</td><td><div class="fiscal-acciones">${acciones}${revocar}</div>${p.historialMedios?.length?`<small class="hint">Medio corregido: ${esc(p.historialMedios.at(-1).motivo)} · ${esc(p.historialMedios.at(-1).responsable)}</small>`:''}</td><td>${LaderaCobrosUI.checkbox(mesaId,p,conciliable)}</td></tr>`;
     };
     filas.sort((a,b)=>String(b.p.at).localeCompare(String(a.p.at)));
-    cuerpo.innerHTML=`<div class="table-wrap" style="overflow:auto;max-height:55vh"><table class="fiscal-tabla"><thead><tr><th>Fecha / hora</th><th>Cuenta</th><th>Consumo</th><th>Documento</th><th>Impresión</th><th>Acciones</th></tr></thead><tbody>${filas.map(fila).join('')}<tr data-cobro-empty hidden><td colspan="6">No hay cobros coincidentes.</td></tr></tbody></table></div>`;
+    cuerpo.innerHTML=`<div class="table-wrap" style="overflow:auto;max-height:55vh"><table class="fiscal-tabla"><thead><tr><th>Fecha / hora</th><th>Cuenta</th><th>Consumo</th><th>Medio de pago</th><th>Documento</th><th>Impresión</th><th>Acciones</th><th>Conciliado</th></tr></thead><tbody>${filas.map(fila).join('')}<tr data-cobro-empty hidden><td colspan="8">No hay cobros coincidentes.</td></tr></tbody></table></div>`;
     filtrarCobros(d);
     if(activa())try {
       const {documentos}=await pedir('/documentos');
@@ -543,7 +566,7 @@ const LaderaFiscal = (() => {
   .fiscal-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.fiscal-chip{display:inline-block;font-size:11.5px;font-weight:750;padding:3px 8px;border-radius:7px;background:#ecece6;color:#3f463f}
   .fiscal-chip.ok{background:#e3f1e4;color:#21562b}.fiscal-chip.progreso{background:#e7eff4;color:#2f5d77}.fiscal-chip.alerta{background:#fff1dc;color:#7a4a10}.fiscal-chip.error{background:#fbe4e1;color:#8b2c22}
   .fiscal-detalle{display:block;color:#8b2c22;margin-top:4px}.fiscal-acciones{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fiscal-acciones .btn{margin:0;padding:6px 10px;font-size:12.5px}
-  .fiscal-panel{max-width:min(1100px,96vw);width:1100px}.fiscal-tabla{width:100%;border-collapse:collapse;font-size:13px}.fiscal-tabla th,.fiscal-tabla td{padding:7px 6px;border-bottom:1px solid #ecece6;vertical-align:top;text-align:left}.fiscal-tabla .num{text-align:right;white-space:nowrap}
+  .fiscal-panel{max-width:min(1100px,96vw);width:1100px}.fiscal-tabla{width:100%;border-collapse:collapse;font-size:13px}.fiscal-tabla th,.fiscal-tabla td{padding:7px 6px;border-bottom:1px solid #ecece6;vertical-align:top;text-align:left}.fiscal-tabla .num{text-align:right;white-space:nowrap}.fiscal-medio{min-width:145px}.fiscal-editor-medio{max-width:min(480px,94vw);width:480px}.fiscal-editor-medio .field label{display:grid;gap:6px}
   .fiscal-conciliar{display:grid;gap:5px;max-width:320px}.fiscal-conciliar input,.fiscal-acciones select{padding:6px;border:1px solid #cdd2c9;border-radius:7px}.fiscal-print-footer{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}
   .fiscal-aviso-impresion{position:fixed;inset:auto 16px 16px auto;margin:0;z-index:60;max-width:min(420px,calc(100vw - 32px));border:1px solid #cfe0d0;border-radius:12px;padding:12px 14px;box-shadow:0 12px 36px #19241b30;background:#fff;font-size:13px}.fiscal-aviso-impresion p{margin:6px 0}
   .fiscal-linea{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.fiscal-otros summary{cursor:pointer;font-size:12.5px;color:#626b63;margin-top:6px}.fiscal-otros-opciones{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0}.fiscal-opcion-sm{font-size:13px;display:flex;gap:5px;align-items:center}
@@ -555,10 +578,11 @@ const LaderaFiscal = (() => {
     document.addEventListener('click', e => {
       const b = e.target.closest('[data-fiscal-action]'); if (!b) return;
       if (b.dataset.fiscalAction === 'panel') abrirPanel();
+      if (b.dataset.fiscalAction === 'corregir') abrirPanel(b.dataset.pago);
       if (b.dataset.fiscalAction === 'imprimir') imprimirAhora(b.dataset.clave);
       if (b.dataset.fiscalAction === 'emitir') { b.disabled = true; emitirEImprimir(b.dataset.clave); }
     });
-    $('fiscal-btn')?.addEventListener('click', abrirPanel);
+    $('fiscal-btn')?.addEventListener('click', ()=>abrirPanel());
     const ciclo = async () => { await cargarConfig(); if (activa()) { registrarEvento('apertura_pos', location.origin); await revisar(); } };
     ciclo();
     clearInterval(temporizador);

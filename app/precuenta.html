@@ -20,6 +20,7 @@ h1{font-size:17px;margin:17px 0 3px}.row{display:flex;justify-content:space-betw
 <body>
 <div class="wrap"><div class="toolbar"><strong>Precuenta · vista previa</strong><div class="actions"><button onclick="window.close()">Cerrar</button><button class="primary" onclick="window.print()">▤ Imprimir cuenta</button></div></div><main class="receipt" id="receipt" aria-live="polite"><div class="center">Preparando precuenta…</div></main></div>
 <script src="almacenamiento.js"></script>
+<script src="subcuenta.js"></script>
 <script>
 Ladera.start(async ()=>{
   'use strict';
@@ -27,11 +28,20 @@ Ladera.start(async ()=>{
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(n||0);
   const when=v=>v?new Date(v).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
-  const id=new URLSearchParams(location.search).get('mesa');
+  const params=new URLSearchParams(location.search),id=params.get('mesa');
+  function imprimirTermica(){if(params.get('thermal')==='1')requestAnimationFrame(()=>{const t0=performance.now();window.print();const ms=performance.now()-t0;if(ms>4000)try{parent.postMessage({ladera:'impresion-con-dialogo',ms},location.origin);}catch{}});}
   try{
     const raw=Ladera.raw(KEY);const state=raw?JSON.parse(raw):null;
     const t=state?.tables?.find(t=>t.id===id);
     if(!t)throw Error('No se encontró esta cuenta en el navegador. Ábrela desde el POS en el mismo Chrome y dirección localhost:8765.');
+    if(params.has('subcuenta')){
+      const sub=LaderaSubcuenta.calcular(t,JSON.parse(params.get('subcuenta')),Number(params.get('propina')));
+      const title=t.kind==='quick'?'Venta '+t.number:'Mesa '+t.number;
+      document.querySelector('.toolbar strong').textContent='Subcuenta · vista previa';
+      document.querySelector('.toolbar .primary').textContent='▤ Imprimir subcuenta';
+      receipt.innerHTML=`<div class="center"><div class="brand">La Ladera</div><div class="upper">Subcuenta informativa</div><div class="small">No válida como boleta ni factura</div></div><h1>${esc(title)}</h1><div class="row"><span>Cliente</span><strong>${esc(t.customer||'Sin nombre')}</strong></div><div class="row"><span>Impresión</span><span>${esc(when(new Date().toISOString()))}</span></div><hr class="rule"><div class="upper">Productos seleccionados</div>${sub.lineas.map(i=>`<div class="item"><span>${esc(i.qty)}x</span><div>${esc(i.name)}${i.note?`<small class="note">${esc(i.note)}</small>`:''}</div><span>${money(i.qty*i.price)}</span></div>`).join('')}<div class="row sum"><span>Subtotal</span><strong>${money(sub.subtotal)}</strong></div><div class="row"><span>Propina seleccionada (voluntaria)</span><strong>${money(sub.propina)}</strong></div><hr class="rule"><div class="row sum"><span>Total subcuenta</span><strong class="pending">${money(sub.total)}</strong></div><p class="disclaimer">Sólo productos seleccionados · No registra ningún pago.<br>No acredita pagos ni reemplaza un documento tributario.</p>`;
+      document.title='Subcuenta · '+title+' · La Ladera';imprimirTermica();return;
+    }
     const items=Array.isArray(t.items)?t.items:[],total=items.reduce((n,i)=>n+i.qty*i.price,0);
     const payments=Array.isArray(t.payments)?t.payments:[];
     const received=t.paidAt&&!payments.length?total:payments.reduce((n,p)=>n+(Number(p.amount)||0),0);
@@ -50,8 +60,8 @@ Ladera.start(async ()=>{
       <hr class="rule"><div class="row sum"><span>Saldo por cobrar</span><strong class="pending">${money(pending)}</strong></div>
       ${pending?`<div class="row"><span>Propina sugerida 10% del saldo</span><strong>${money(suggested)}</strong></div><div class="row sum"><span>Saldo + propina sugerida</span><strong>${money(pending+suggested)}</strong></div>`:''}
       <p class="disclaimer">Documento interno de referencia · La propina es voluntaria.<br>No acredita pagos ni reemplaza un documento tributario.</p>`;
-    document.title=`Precuenta · ${title} · La Ladera`;if(new URLSearchParams(location.search).get("thermal")==="1")requestAnimationFrame(()=>{const t0=performance.now();window.print();const ms=performance.now()-t0;if(ms>4000)try{parent.postMessage({ladera:'impresion-con-dialogo',ms},location.origin);}catch{}});
-  }catch(e){receipt.innerHTML=`<div class="error">${esc(e.message||'No se pudo generar la precuenta.')}</div>`;}
+    document.title=`Precuenta · ${title} · La Ladera`;imprimirTermica();
+  }catch(e){receipt.innerHTML=`<div class="error">${esc(e.message||'No se pudo generar la precuenta.')}</div>`;if(params.has('subcuenta'))try{parent.postMessage({ladera:'subcuenta-error',mensaje:e.message||'No se pudo generar la subcuenta.'},location.origin);}catch{}}
 },{enVivo:false});
 </script>
 </body>

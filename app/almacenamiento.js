@@ -230,7 +230,7 @@ const Ladera = (() => {
         !cash || !Array.isArray(cash.sessions) || !uniqueIds(cash.sessions)||!cash.sessions.every(s=>validDate(s.openedAt)&&['open','closed'].includes(s.status)&&Array.isArray(s.moves))||
         cash.sessions.filter(s=>s.status==='open').length>1 ||
         (cash.turnos!=null&&(!Array.isArray(cash.turnos)||!uniqueIds(cash.turnos)||!cash.turnos.every(t=>validDate(t.openedAt)&&['open','closed'].includes(t.status))||cash.turnos.filter(t=>t.status==='open').length>1)) ||
-        (sectors!=null && !['interior','exterior','fogon'].every(area=>sectors[area]&&['large','small','regular'].every(size=>Number.isInteger(sectors[area][size])&&sectors[area][size]>=0&&sectors[area][size]<=40))))
+        (sectors!=null && (typeof sectors!=='object'||Array.isArray(sectors)||Object.keys(sectors).length>20||!['interior','exterior','fogon'].every(area=>sectors[area])||!Object.entries(sectors).every(([area,v])=>/^(interior|exterior|fogon|s-[a-z0-9-]+)$/.test(area)&&v&&['large','small','regular'].every(size=>Number.isInteger(v[size])&&v[size]>=0&&v[size]<=40)&&(!area.startsWith('s-')||(typeof v.name==='string'&&v.name.trim()&&/^[A-Z]{1,5}$/.test(v.prefix)&&v.prefix!=='M'))))))
       throw Error('El contenido del respaldo local es inválido. No se guardaron cambios.');
   }
   function backup() {
@@ -384,7 +384,7 @@ const Ladera = (() => {
       const ids = new Set(vivas.map(t => t.id));
       return [...vivas, ...[...mesas.values()].filter(t => !ids.has(t.id))];
     }
-    return { cargar, combinar, get cantidad() { return mesas.size; } };
+    return { cargar, combinar, invalidar(){cargados.length=0;}, get cantidad() { return mesas.size; } };
   })();
   return {keys,raw,read,write,refresh,start,backup,validate,warning,WriteError,historial,fusionar,
     get modo() { return modo; }, get sesion() { return sesion; }};
