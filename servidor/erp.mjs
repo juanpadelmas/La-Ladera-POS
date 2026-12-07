@@ -9,6 +9,11 @@ import { RAIZ, dirUsuario } from './config.mjs';
 
 export const CONTRATO = 'laladera.pos.turno/1';
 const MEDIOS = { efectivo: 'EFECTIVO', debito: 'DEBITO', credito: 'CREDITO', transferencia: 'TRANSFERENCIA', getnet: 'DEBITO', mercadopago: 'DEBITO' };
+// Etapa 2 del contrato v1 (campos opcionales): el medio tal como lo registró la caja y cómo se cobró.
+const MEDIOS_POS = { efectivo: 'EFECTIVO', debito: 'DEBITO', credito: 'CREDITO', transferencia: 'TRANSFERENCIA', getnet: 'GETNET', mercadopago: 'MERCADOPAGO', interno: 'INTERNO' };
+const MODOS = { amount: 'MONTO', products: 'PRODUCTOS', split: 'PARTES', quick: 'RAPIDA', reversal: 'REVERSA' };
+const medioPos = m => MEDIOS_POS[m] ?? (String(m || 'SIN_MEDIO').toUpperCase().slice(0, 40) || 'SIN_MEDIO');
+const PRUEBAS = ['pruebas', 'simulado'];
 const ESPERAS_MIN = [1, 2, 4, 8, 16, 30];
 const TIMEOUT_MS = 30000;
 
@@ -17,19 +22,46 @@ const entero = v => Math.round(Number(v) || 0);
 const texto = (v, max = 500) => String(v ?? '').slice(0, max);
 const iso = v => (v && Number.isFinite(Date.parse(v)) ? new Date(v).toISOString() : null);
 
+// Estado de una boleta en el libro: emitida con folio, con incidencia o pendiente.
+function estadoEnLibro(clave, leerDocumento) {
+  let r = null;
+  try { r = clave && leerDocumento ? leerDocumento(clave) : null; } catch { r = null; }
+  const estado = r?.folio && ['firmada', 'emitida'].includes(r.estado) ? 'EMITIDA'
+    : ['incierta', 'rechazada', 'firma_fallida', 'requiere_conciliacion', 'descartada'].includes(r?.estado) ? 'INCIDENCIA' : 'PENDIENTE';
+  return { estado, folio: Number.isInteger(r?.folio) ? r.folio : (Number(r?.folio) || null), idProveedor: r?.externoId ? String(r.externoId) : null };
+}
+
 // Estado del documento de un pago según su intención fiscal y el libro de boletas.
 function documentoDe(pago, leerDocumento) {
   const f = pago.fiscal;
-  if (f && ['pruebas', 'simulado'].includes(f.emisor?.ambiente)) return { tipo: 'SIN_EMISION', estado: null, folio: null, idProveedor: null };
+  if (f && PRUEBAS.includes(f.emisor?.ambiente)) return { tipo: 'SIN_EMISION', estado: null, folio: null, idProveedor: null };
   if (!f) return { tipo: 'SIN_EMISION', estado: null, folio: null, idProveedor: null };
   if (f.diferida) return { tipo: 'ABONO', estado: null, folio: null, idProveedor: null };
   if (f.documento === 'factura33') return { tipo: 'FACTURA_33', estado: null, folio: null, idProveedor: null };
   if (f.documento === 'otro_canal') return { tipo: 'OTRO_CANAL', estado: null, folio: null, idProveedor: null };
-  let r = null;
-  try { r = f.clave && leerDocumento ? leerDocumento(f.clave) : null; } catch { r = null; }
-  const estado = r?.folio && ['firmada', 'emitida'].includes(r.estado) ? 'EMITIDA'
-    : ['incierta', 'rechazada', 'firma_fallida', 'requiere_conciliacion', 'descartada'].includes(r?.estado) ? 'INCIDENCIA' : 'PENDIENTE';
-  return { tipo: 'BOLETA_39', estado, folio: Number.isInteger(r?.folio) ? r.folio : (Number(r?.folio) || null), idProveedor: r?.externoId ? String(r.externoId) : null };
+  // Neto e IVA de la intención (etapa 2), tal como se envían al proveedor.
+  const montos = Number.isInteger(f.neto) && Number.isInteger(f.iva) ? { neto: f.neto, iva: f.iva } : {};
+  return { tipo: 'BOLETA_39', ...estadoEnLibro(f.clave, leerDocumento), ...montos };
+}
+
+// Campos opcionales de un pago (etapa 2): medio de la caja, modo, parte y cambios de medio.
+function ampliarPago(x, vivo) {
+  const metodo = x.method ?? vivo.method, modo = x.mode ?? vivo.mode, parte = x.split ?? vivo.split;
+  const historial = (vivo.historialMedios ?? x.historialMedios ?? []).filter(h => h && h.anterior && h.nuevo && iso(h.at));
+  return {
+    medioPos: medioPos(metodo),
+    ...(MODOS[modo] ? { modo: MODOS[modo] } : {}),
+    parte: parte && Number.isInteger(parte.part) && Number.isInteger(parte.parts) && parte.part > 0 && parte.parts > 0 ? { numero: parte.part, de: parte.parts } : null,
+    ...(historial.length ? { historialMedios: historial.slice(-50).map(h => ({ anterior: medioPos(h.anterior), nuevo: medioPos(h.nuevo), motivo: texto(h.motivo, 300), por: texto(h.responsable, 200), en: iso(h.at) })) } : {}),
+  };
+}
+
+// Nombre de la categoría propia del POS de una línea; las de base (Comida, Bebida) ya viajan como `categoria`.
+function categoriaPosDe(item, categorias) {
+  if (!item?.categoria || ['comida', 'bebida'].includes(item.categoria)) return null;
+  const c = (Array.isArray(categorias) ? categorias : []).find(x => x?.id === item.categoria);
+  const nombre = typeof c?.nombre === 'string' ? c.nombre.trim() : '';
+  return nombre ? nombre.slice(0, 120) : null;
 }
 
 /**
@@ -46,7 +78,7 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
   const pagosVivos = new Map(mesas.flatMap(t => (t.payments ?? []).map(p => [p.id, { p, t }])));
   const idsCajas = new Set(sesiones.map(s => s.id));
 
-  const pagos = [], movimientos = [];
+  const pagos = [], movimientos = [], internos = [];
   let consumoInterno=0;
   let resumenPos = { base: 0, tips: 0, incomes: 0, withdrawals: 0, expected: 0, counted: 0 };
   for (const s of sesiones) {
@@ -55,13 +87,27 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
       : mesas.flatMap(t => (t.payments ?? []).filter(p => p.shiftId === s.id).map(p => ({ ...p, tableId: t.id })));
     for (const x of lista) {
       const vivo = pagosVivos.get(x.id)?.p ?? x;
-      if((x.method??vivo.method)==='interno'){consumoInterno+=entero(x.amount);continue;}
+      if((x.method??vivo.method)==='interno'){
+        consumoInterno+=entero(x.amount);
+        // Etapa 2: el detalle del consumo interno, con su valor de carta (no es venta ni dinero).
+        const t = pagosVivos.get(x.id)?.t ?? mesas.find(m => m.id === x.tableId);
+        if ((x.mode ?? vivo.mode) !== 'reversal' && entero(x.amount) > 0) internos.push({
+          id: texto(x.id, 120), ordenId: t ? texto(t.id, 120) : null, mesa: texto(t?.number, 40), sector: texto(t?.area, 120),
+          cajaId: s.id, en: iso(x.at ?? vivo.at) ?? iso(s.closedAt), monto: entero(x.amount), por: texto(t?.openedBy, 200),
+          lineas: (t?.items ?? []).filter(i => Number(i.qty) > 0).slice(0, 500).map(i => ({
+            nombre: texto(i.name || 'Producto', 200), productoId: /^PROD-\d{1,12}$/.test(i.productId ?? '') ? i.productId : null,
+            cantidad: Number(i.qty), precioUnitario: Math.max(0, entero(i.price)),
+          })),
+        });
+        continue;
+      }
       const reversa = (x.mode ?? vivo.mode) === 'reversal';
       pagos.push({
         id: texto(x.id, 120), cajaId: s.id, ordenId: x.tableId ? texto(x.tableId, 120) : null, en: iso(x.at ?? vivo.at),
         medio: MEDIOS[x.method ?? vivo.method] ?? String(x.method ?? vivo.method), monto: entero(x.amount), propina: entero(x.tip),
         reversaDe: reversa ? texto(vivo.reversalOf || 'sin-referencia', 120) : null,
         documento: documentoDe(vivo, leerDocumento),
+        ...ampliarPago(x, vivo),
       });
     }
     for (const m of s.moves ?? []) movimientos.push({ id: texto(m.id, 120), cajaId: s.id, en: iso(m.at), tipo: m.type === 'in' ? 'INGRESO' : 'RETIRO', monto: entero(m.amount), motivo: texto(m.reason) });
@@ -93,11 +139,13 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
       id: texto(t.id, 120), tipo: t.kind === 'quick' ? 'RAPIDA' : 'MESA', numero: texto(t.number, 40), sector: texto(t.area, 120),
       garzon: texto(t.openedBy, 200), comensales: Number.isInteger(t.guests) ? t.guests : null,
       abiertaEn: iso(t.openedAt), cerradaEn: iso(t.paidAt), anulada: !!t.saleVoid,
+      ...(String(t.notes ?? '').trim() ? { notas: texto(String(t.notes).trim(), 4000) } : {}),
       lineas: lineas.map(i => ({
         id: texto(i.id, 120), productoPos: i.productId ? texto(i.productId, 120) : null,
         productoId: /^PROD-\d{1,12}$/.test(i.productId ?? '') ? i.productId : null, libre: !!i.libre, motivo: texto(i.motivo),
         nombre: texto(i.name || 'Producto', 200), categoria: i.category === 'bebida' ? 'BEBIDA' : i.category === 'comida' ? 'COMIDA' : null,
         precioUnitario: entero(i.price), cantidad: Number(i.qty), cajaId: i.shiftId || null, confirmadaEn: iso(i.confirmedAt),
+        ...(categoriaPosDe(i, pos?.categorias) ? { categoriaPos: categoriaPosDe(i, pos?.categorias) } : {}),
       })),
       anulaciones: anulaciones.map(v => ({
         id: texto(v.id, 120), lineaId: v.itemId ? texto(v.itemId, 120) : null, cantidad: Number(v.qty), precioUnitario: entero(v.price),
@@ -105,6 +153,25 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
       })),
     }];
   });
+
+  // Etapa 2: boletas de cierre de las cuentas pagadas con abonos que terminaron en este turno.
+  const documentos = mesas.flatMap(t => {
+    const f = t.fiscalCierre;
+    if (!f?.clave || f.documento !== 'boleta39' || PRUEBAS.includes(f.emisor?.ambiente)) return [];
+    const creado = iso(f.creadoEn);
+    if (!creado || creado < iso(desde) || creado > iso(hasta)) return [];
+    return [{
+      id: texto(f.pagoId || `cierre-${t.id}`, 120), ordenId: texto(t.id, 120), tipo: 'BOLETA_39', ...estadoEnLibro(f.clave, leerDocumento),
+      monto: Math.max(0, entero(f.monto)), neto: Math.max(0, entero(f.neto)), iva: Math.max(0, entero(f.iva)), pagos: (f.pagos ?? []).filter(Boolean).slice(0, 500).map(x => texto(x, 120)), creadoEn: creado,
+    }];
+  });
+  // Etapa 2: cobros revocados en las cajas del turno (registros erróneos; no son venta ni reversa).
+  const revocaciones = mesas.flatMap(t => (t.revokedPayments ?? [])
+    .filter(p => idsCajas.has(p.shiftId) && iso(p.at) && iso(p.revocadoAt) && entero(p.amount) >= 0)
+    .map(p => ({
+      id: texto(p.id, 120), ordenId: texto(t.id, 120), mesa: texto(t.number, 40), cajaId: p.shiftId, en: iso(p.at), revocadaEn: iso(p.revocadoAt),
+      medioPos: medioPos(p.method), monto: entero(p.amount), propina: Math.max(0, entero(p.tip)), motivo: texto(p.motivoRevocacion, 300), por: texto(p.responsableRevocacion, 200),
+    })));
 
   const porMedio = {};
   for (const p of pagos) {
@@ -127,6 +194,9 @@ export function armarEnvioTurno({ caja, pos, turnoId, version, equipo, leerDocum
       cerradaPor: texto(s.closedBy, 200), fondoInicial: entero(s.openingCash), efectivoContado: entero(s.countedCash), observaciones: texto(s.closeNotes, 4000),
     })),
     movimientos, pagos, ordenes,
+    ...(documentos.length ? { documentos } : {}),
+    ...(revocaciones.length ? { revocaciones } : {}),
+    ...(internos.length ? { consumoInterno: internos } : {}),
     resumen: {
       ventaTotal: resumenPos.base, propinas: resumenPos.tips, porMedio,
       fondoInicial: suma(sesiones, s => entero(s.openingCash)), ingresos: resumenPos.incomes, retiros: resumenPos.withdrawals,

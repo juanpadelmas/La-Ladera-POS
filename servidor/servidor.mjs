@@ -32,7 +32,7 @@ import { Historial, archivar } from './archivo.mjs';
 
 import { clavesRevocadas, motivoRevocacion, revocarCobro, motivoEditarMedio, cambiarMedio, marcarConciliado } from './cobros.mjs';
 
-export const VERSION = '7.8.2';
+export const VERSION = '7.9.0';
 const APP = path.join(RAIZ, 'app');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.pdf': 'application/pdf' };
 const LIMITE_CUERPO = 256 * 1024;

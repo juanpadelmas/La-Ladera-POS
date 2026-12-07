@@ -1,0 +1,29 @@
+LA LADERA POS - v7.9.0
+Actualización sobre 7.8.2. No requiere migraciones de datos.
+
+INSTALACIÓN
+1. Al terminar el turno, cierra todas las pantallas y el servidor.
+2. Respalda la carpeta de instalación y la carpeta de datos de LaLaderaPOS.
+3. Extrae el ZIP de actualización sobre la misma carpeta del POS. Acepta reemplazar archivos.
+4. Abre el POS con tu iniciador de impresión directa que ya funciona. Recarga teléfonos y KDS.
+No se incluye ni reemplaza el iniciador de impresión directa, credenciales, datos ni configuración fiscal.
+
+ERP: ENVÍO AMPLIADO DEL TURNO
+El cierre de turno sigue enviando el contrato v1 con el mismo resumen. Desde esta versión agrega datos opcionales:
+- Medio de la caja en cada cobro: Getnet y MercadoPago por separado (el resumen los sigue agrupando como DEBITO).
+- Modo del cobro y parte (por ejemplo, 1 de 2), cambios de medio con motivo y responsable, y neto e IVA de la boleta.
+- Notas de la mesa y la categoría del POS de cada producto.
+- Boletas de cierre de las cuentas pagadas con abonos.
+- Cobros revocados, con motivo y responsable.
+- Detalle del consumo interno y mermas. Sigue fuera de la venta; la nota en observaciones se conserva.
+No se envía la conciliación: cambia después del cierre y el envío de un turno no se modifica.
+Una boleta de cierre viaja en el turno en que se creó. Las boletas del ambiente de pruebas no se envían.
+
+COMPATIBILIDAD
+Un ERP sin esta lectura acepta el envío y guarda los datos nuevos. El ERP con la etapa 2 los muestra en Ventas.
+El orden de instalación del POS y del ERP es indistinto.
+
+VALIDACIÓN
+44 pruebas automatizadas aprobadas (5 nuevas del envío ampliado) y flujo de punta a punta de un servicio con el simulador de eFactura (9 pasos).
+El envío se validó contra el contrato del ERP actual y contra el ERP con la etapa 2: sin errores y con el mismo resumen.
+No se emitieron boletas reales ni se instaló en la caja.

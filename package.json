@@ -1,14 +1,14 @@
 {
   "name": "laladera-pos-boletas",
-  "version": "7.8.2",
+  "version": "7.9.0",
   "private": true,
-  "description": "POS local La Ladera v7.8.2 con boletas 39, conexión ERP e historial por día (servidor local de caja).",
+  "description": "POS local La Ladera v7.9.0 con boletas 39, conexión ERP e historial por día (servidor local de caja).",
   "engines": {
     "node": ">=18.17"
   },
   "scripts": {
     "servidor": "node servidor/servidor.mjs",
-    "test": "node --test --test-concurrency=1 pruebas/produccion.test.mjs pruebas/historial.test.mjs pruebas/registro.test.mjs pruebas/fusion.test.mjs pruebas/cobros.test.mjs pruebas/sectores-internos.test.mjs pruebas/conciliacion-subcuenta.test.mjs",
+    "test": "node --test --test-concurrency=1 pruebas/produccion.test.mjs pruebas/historial.test.mjs pruebas/registro.test.mjs pruebas/fusion.test.mjs pruebas/cobros.test.mjs pruebas/sectores-internos.test.mjs pruebas/conciliacion-subcuenta.test.mjs pruebas/erp-envio.test.mjs",
     "test:e2e": "node pruebas/e2e/flujo.mjs"
   },
   "devDependencies": {
